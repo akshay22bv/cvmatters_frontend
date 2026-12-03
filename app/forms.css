@@ -8238,3 +8238,212 @@ button.finish-check-grip:active {
   color: var(--ink);
 }
 
+/* Hidden /emergency/pay — mobile-first, no number spinners */
+.emergency-pay {
+  display: flex;
+  min-height: 100dvh;
+  min-height: 100svh;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 80% at 50% -20%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--wash-lime) 0%, var(--white) 42%);
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.emergency-pay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(420px, 100%);
+  padding: 24px 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 48px rgba(15, 23, 42, 0.08);
+}
+
+@media (min-width: 480px) {
+  .emergency-pay-card {
+    padding: 32px 28px 28px;
+  }
+}
+
+.emergency-pay-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.emergency-pay-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(22px, 6vw, 28px);
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.emergency-pay-lead {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.emergency-pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.emergency-pay-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emergency-pay-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.emergency-pay-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.emergency-pay-field-error {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--danger);
+}
+
+.emergency-pay-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #d5dbe7;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.emergency-pay-field input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 55%, #d5dbe7);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.emergency-pay-field.is-invalid input {
+  border-color: color-mix(in srgb, var(--danger) 65%, #d5dbe7);
+}
+
+.emergency-pay-amount {
+  display: flex;
+  align-items: stretch;
+  min-height: 48px;
+  border: 1px solid #d5dbe7;
+  border-radius: 14px;
+  background: var(--white);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.emergency-pay-field.is-invalid .emergency-pay-amount {
+  border-color: color-mix(in srgb, var(--danger) 65%, #d5dbe7);
+}
+
+.emergency-pay-field:focus-within .emergency-pay-amount {
+  border-color: color-mix(in srgb, var(--accent) 55%, #d5dbe7);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.emergency-pay-currency {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 4px;
+  border-right: 1px solid #e8ecf2;
+  background: color-mix(in srgb, var(--wash-lime) 55%, var(--white));
+  color: var(--ink-soft);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.emergency-pay-amount input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.emergency-pay-amount input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.emergency-pay-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--white));
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.emergency-pay-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  font-size: 15.5px;
+}
+
+.emergency-pay-fine {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.emergency-pay-return {
+  align-items: center;
+  text-align: center;
+}
+
+.emergency-pay-return .billing-return-title,
+.emergency-pay-return .billing-return-lead {
+  text-align: center;
+}
+

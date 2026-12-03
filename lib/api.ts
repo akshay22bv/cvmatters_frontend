@@ -226,6 +226,33 @@ export function startCheckout(plan: string) {
   }>("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) });
 }
 
+const EMERGENCY_EMAIL_KEY = "cv-matters-emergency-email";
+
+export function storeEmergencyPayEmail(email: string) {
+  if (typeof sessionStorage === "undefined") return;
+  sessionStorage.setItem(EMERGENCY_EMAIL_KEY, email.trim().toLowerCase());
+}
+
+export function readEmergencyPayEmail() {
+  if (typeof sessionStorage === "undefined") return "";
+  return sessionStorage.getItem(EMERGENCY_EMAIL_KEY) || "";
+}
+
+export function startEmergencyCheckout(input: { email: string; amount: number }) {
+  return request<{
+    provider: "cashfree";
+    order: { id: string; amount: number; currency: string };
+    payment: Extract<CheckoutPayment, { mode: "redirect" }>;
+  }>("/api/billing/emergency/checkout", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function confirmEmergencyCheckout(orderId: string, email: string) {
+  return request<{ receipt: Receipt; subscription: Entitlement["subscription"] }>(
+    "/api/billing/emergency/confirm",
+    { method: "POST", body: JSON.stringify({ orderId, email }) },
+  );
+}
+
 export function confirmCashfreeOrder(orderId: string) {
   return request<{ subscription: Entitlement["subscription"]; receipt: Receipt; canDownload: boolean }>(
     "/api/billing/cashfree/confirm",

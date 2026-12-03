@@ -67,6 +67,7 @@ const RESERVED_ROOT = new Set([
   "docs",
   "download",
   "edit",
+  "emergency",
   "examples",
   "explore",
   "export",
@@ -274,6 +275,8 @@ export function isBuilderPath(pathname: string) {
     pathname.startsWith("/terms/") ||
     pathname === "/billing" ||
     pathname.startsWith("/billing/") ||
+    pathname === "/emergency" ||
+    pathname.startsWith("/emergency/") ||
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/og/") ||
     pathname.startsWith("/embed/")
