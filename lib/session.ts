@@ -1,3 +1,5 @@
+import { newId } from "./id";
+
 const TOKEN_KEY = "cv-matters-token";
 
 /** The session token lives in localStorage; the server is the real authority. */
@@ -44,5 +46,25 @@ export function consumeEntitlementRefresh() {
     return Boolean(hit);
   } catch {
     return false;
+  }
+}
+
+/**
+ * After sign-out this browser starts over as a new anonymous visitor: a fresh
+ * device key (the old one is tied to the account's CVs) and no remembered
+ * "open this CV" pointers, so nothing from the account shows up afterwards.
+ */
+export function resetDeviceSession() {
+  try {
+    window.localStorage.setItem("cv-matters-owner", newId());
+  } catch {
+    /* private window */
+  }
+  try {
+    window.sessionStorage.removeItem("cv-matters-active");
+    window.sessionStorage.removeItem("cv-matters-after-auth");
+    window.localStorage.removeItem("cv-matters-after-auth");
+  } catch {
+    /* nothing to clean up */
   }
 }

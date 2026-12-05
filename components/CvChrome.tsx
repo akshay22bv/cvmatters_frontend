@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IconAiDots, IconChevronLeft, IconChevronRight, IconCreate, IconDownload, IconEye, IconMenu, IconOpenBook, IconPalette, IconSpinner, IconUser, Logo } from "./icons";
+import { IconAiDots, IconChevronLeft, IconChevronRight, IconCreate, IconDownload, IconMenu, IconOpenBook, IconPalette, IconSpinner, IconUser, Logo } from "./icons";
 import { SECTIONS, sectionFilled } from "./SideNav";
 import type { PanelId, ResumeData } from "@/lib/types";
 
@@ -226,7 +226,7 @@ export function SliceViewCv({ onPreview, onDesign }: { onPreview: () => void; on
   return (
     <div className="slice-bar-acts" role="group" aria-label="Preview and edit template">
       <button type="button" className="slice-round has-label" aria-label="Preview resume" onClick={onPreview}>
-        <IconEye />
+        <IconOpenBook />
         <span className="slice-round-label" aria-hidden="true">Preview</span>
       </button>
       <button type="button" className="slice-round has-label" aria-label="Change template and design" onClick={onDesign}>

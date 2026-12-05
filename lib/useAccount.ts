@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, loadAccount, signIn, signOut, signUp } from "./api";
-import { clearToken, consumeEntitlementRefresh, readToken, writeToken } from "./session";
+import { clearToken, consumeEntitlementRefresh, readToken, resetDeviceSession, writeToken } from "./session";
 import type { Account, Entitlement } from "./types";
 
 const NO_ACCESS: Entitlement = { canDownload: false, subscription: null };
@@ -71,8 +71,11 @@ export function useAccount(ownerKey: () => string) {
       /* the local session goes either way */
     }
     clearToken();
+    resetDeviceSession();
     setUser(null);
     setEntitlement(NO_ACCESS);
+    // Full reload so no CV, profile or billing data from the account stays in memory.
+    window.location.assign("/");
   }, []);
 
   const refresh = useCallback(async () => {

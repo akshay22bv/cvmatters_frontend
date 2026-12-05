@@ -85,13 +85,8 @@ export function ProfilePage({
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      // logout() resets this browser's session and reloads the home page.
       await account.logout();
-      try {
-        sessionStorage.removeItem("cv-matters-active");
-      } catch {
-        /* ignore storage errors */
-      }
-      router.push("/");
     } finally {
       setLoggingOut(false);
     }
