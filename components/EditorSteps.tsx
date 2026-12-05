@@ -32,9 +32,14 @@ function PlaceFields({
   const [city, setCity] = useState(initial.city);
   const [country, setCountry] = useState(initial.country);
   const emitted = useRef(joinPlace(initial.city, initial.country));
+  const splitWith = useRef(countries.length);
 
   useEffect(() => {
-    if (location === emitted.current) return;
+    // Re-split once the country list arrives: before that, "Pune, Maharashtra"
+    // would leave "Maharashtra" stuck in the Country field.
+    const listChanged = splitWith.current !== countries.length;
+    splitWith.current = countries.length;
+    if (location === emitted.current && !listChanged) return;
     const next = splitPlace(location, countries);
     setCity(next.city);
     setCountry(next.country);

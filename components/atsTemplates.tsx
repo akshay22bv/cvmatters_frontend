@@ -577,7 +577,7 @@ export function renderSideExtras(
   plainClass: string,
   patterns: RegExp[] = THUMB_SIDE_EXTRA_PATTERNS,
 ) {
-  return patterns.flatMap((pattern) => {
+  const fixed = patterns.flatMap((pattern) => {
     const extra = findExtra(data, pattern);
     if (!extra || !sectionOnCv(data, "extras")) return [];
     return [
@@ -589,6 +589,25 @@ export function renderSideExtras(
         plainClass={plainClass}
       />,
     ];
+  });
+  return [...fixed, ...balancedSideExtras(data, labelClass, listClass, plainClass, fixed.map((node) => String(node.key)))];
+}
+
+/** Sections the column balancer moved over from the main column (see useColumnBalance). */
+export function balancedSideExtras(
+  data: ResumeData,
+  labelClass: string,
+  listClass: string,
+  plainClass: string,
+  alreadyShown: string[] = [],
+) {
+  const ids = data.sideExtraIds;
+  if (!ids?.length || !sectionOnCv(data, "extras")) return [];
+  return ids.flatMap((id) => {
+    if (alreadyShown.includes(id)) return [];
+    const extra = (data.extras || []).find((item) => item.id === id && item.items.some((line) => line.trim()));
+    if (!extra) return [];
+    return [<SideExtra key={extra.id} extra={extra} labelClass={labelClass} listClass={listClass} plainClass={plainClass} />];
   });
 }
 
@@ -1053,6 +1072,7 @@ export function VaultSide({ data, hideContact }: { data: ResumeData; hideContact
         ) : null}
         {sectionOnCv(data, "extras") && languages ? <SideExtra extra={languages} labelClass="vault-side-label" listClass="vault-side-list" plainClass="vault-side-plain" /> : null}
         {sectionOnCv(data, "extras") && certs ? <SideExtra extra={certs} labelClass="vault-side-label" listClass="vault-side-list" plainClass="vault-side-plain" /> : null}
+        {balancedSideExtras(data, "vault-side-label", "vault-side-list", "vault-side-plain", [languages?.id, certs?.id].filter((id): id is string => !!id))}
     </aside>
   );
 }

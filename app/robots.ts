@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/pricing", "/examples", "/blog", "/about", "/contact", "/privacy", "/terms", "/og/"],
+        allow: ["/", "/templates", "/resume-templates/", "/pricing", "/examples", "/blog", "/about", "/contact", "/privacy", "/terms", "/og/"],
         disallow: ["/cv/", "/start", "/profile", "/auth/", "/billing/", "/emergency/", "/backend/"],
       },
     ],

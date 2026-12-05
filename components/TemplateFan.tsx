@@ -16,6 +16,7 @@ import {
   templateThumbScaleMobile,
 } from "@/lib/templateThumb";
 import { TEMPLATES, type ResumeData, type TemplateId } from "@/lib/types";
+import { templateImagePath, templateSeoById } from "@/lib/templateSeo";
 
 /** No card chrome around thumbs — size matches the scaled page only. */
 const PAD = 0;
@@ -131,6 +132,7 @@ export function TemplateFan({
     >
       {shown.map((template, index) => {
         const current = template.id === templateId;
+        const seo = templateSeoById(template.id);
         const frameStyle = {
           width: frameW,
           height: enhancv ? enhancvStageH : frameH,
@@ -138,18 +140,34 @@ export function TemplateFan({
         const inner = (
           <>
             <span className="fan-frame" style={frameStyle}>
-              <span
-                className="fan-thumb"
-                style={{ transform: `translate3d(0, ${shiftY}px, 0) scale(${scale})` }}
-                aria-hidden="true"
-              >
+              {sampleThumbs && seo ? (
+                // Same sample CV as the home gallery, as the pre-rendered image —
+                // lighter than mounting 15 live pages in the picker.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="fan-thumb-img"
+                  src={templateImagePath(seo)}
+                  alt={seo.alt}
+                  width={frameW}
+                  height={Math.round(TEMPLATE_PAGE_H * scale)}
+                  loading={index < 6 ? "eager" : "lazy"}
+                  decoding="async"
+                  draggable={false}
+                />
+              ) : (
+                <span
+                  className="fan-thumb"
+                  style={{ transform: `translate3d(0, ${shiftY}px, 0) scale(${scale})` }}
+                  aria-hidden="true"
+                >
                   <ResumeSheet
                     templateId={template.id}
                     data={sampleThumbs ? sampleForTemplateGallery(template.id) : thumbData}
                     preview
                     fill
                   />
-              </span>
+                </span>
+              )}
               {enhancv ? (
                 <span className="fan-use-overlay">
                   <span className="fan-use-inner">

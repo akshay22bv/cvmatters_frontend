@@ -970,6 +970,11 @@ body {
   padding: 22px 12px 30px;
 }
 
+/* The shared stage-host width cap (860px) must not pin the full-screen preview to the left. */
+.preview-sheet-body.resume-stage-host {
+  width: 100%;
+}
+
 .preview-sheet-title {
   font-size: 15px;
   font-weight: 640;

@@ -965,6 +965,20 @@ a.blog-top-cta:hover {
 
 .fan-thumb .paper { box-shadow: none; }
 
+/* Pre-rendered template image (Design menu strip) — fills the frame from the top. */
+.fan-thumb-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  background: #fff;
+  pointer-events: none;
+  user-select: none;
+}
+
 /* Scaled resume in horizontal scroll — iOS Safari otherwise re-adjusts type while panning. */
 .fan-thumb .paper,
 .fan-thumb .paper * {

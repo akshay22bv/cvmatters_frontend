@@ -12,7 +12,8 @@ export function BlogChrome({ children }: { children: React.ReactNode }) {
             <Logo />
             <span>{SITE_NAME}</span>
           </Link>
-          <nav className="blog-top-nav" aria-label="Blog">
+          <nav className="blog-top-nav" aria-label="Site">
+            <Link href="/templates">Templates</Link>
             <Link href="/examples">Examples</Link>
             <Link href="/login">Sign in</Link>
             <Link href="/cv/details" className="blog-top-cta">

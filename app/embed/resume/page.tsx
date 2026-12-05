@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { FitResumeSheet } from "@/components/FitResumeSheet";
 import { ResumeSheet } from "@/components/ResumeSheet";
 import { sampleForTemplate } from "@/lib/content";
 import { heroSampleData, heroShowcaseSlides } from "@/lib/heroShowcase";
@@ -24,6 +25,10 @@ function EmbedResumeBody() {
     data = slide.data;
   } else {
     templateId = readTemplateId(templateParam ?? undefined);
+    if (mode === "image") {
+      // Template pictures: sample trimmed so the page is exactly full.
+      return <FitResumeSheet key={templateId} templateId={templateId} />;
+    }
     if (mode === "hero") {
       data = heroSampleData(templateId) ?? sampleForTemplate(templateId);
     } else {

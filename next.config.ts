@@ -72,6 +72,10 @@ const nextConfig: NextConfig = {
       { source: "/blog/:file(.+\\.jpg)", headers: immutableAsset },
       { source: "/blog/:file(.+\\.png)", headers: immutableAsset },
       { source: "/blog/:file(.+\\.webp)", headers: immutableAsset },
+      // Template preview images: long cache, but revalidate weekly so regenerated files show up.
+      { source: "/resume-templates/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      { source: "/templates", headers: swrPage },
+      { source: "/templates/:slug", headers: swrPage },
       { source: "/:file(icon[^/]*\\.png|apple-icon\\.png|logo[^/]*|favicon\\.ico)", headers: immutableAsset },
     ];
   },

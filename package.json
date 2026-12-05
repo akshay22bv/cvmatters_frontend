@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "template-images": "node scripts/render-template-images.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium": "^131.0.1",

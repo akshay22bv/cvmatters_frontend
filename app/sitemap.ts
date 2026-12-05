@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { fetchBlogPosts } from "@/lib/blog";
 import { siteUrl } from "@/lib/site";
+import { TEMPLATE_SEO, templateImagePath, templatePagePath } from "@/lib/templateSeo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -11,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
+      images: TEMPLATE_SEO.map((item) => siteUrl(templateImagePath(item))),
     },
     {
       url: siteUrl("/pricing"),
@@ -27,9 +29,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: siteUrl("/templates"),
       lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.75,
+      changeFrequency: "weekly",
+      priority: 0.9,
+      images: TEMPLATE_SEO.map((item) => siteUrl(templateImagePath(item))),
     },
+    // One page per template, each with its preview image (image sitemap for Google Images).
+    ...TEMPLATE_SEO.map((item) => ({
+      url: siteUrl(templatePagePath(item)),
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+      images: [siteUrl(templateImagePath(item))],
+    })),
     {
       url: siteUrl("/help"),
       lastModified: now,

@@ -33,7 +33,7 @@ import { useAccount } from "@/lib/useAccount";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { downloadResumePdf, printResume } from "@/lib/pdf";
 import { newId } from "@/lib/id";
-import { isFontId, readTemplateId, type Category, type PanelId, type RatingSummary, type ResumeData, type ResumeRecord, type TemplateId } from "@/lib/types";
+import { isFontId, isTemplateId, readTemplateId, type Category, type PanelId, type RatingSummary, type ResumeData, type ResumeRecord, type TemplateId } from "@/lib/types";
 
 /** Phone Continue skips the job post. The desktop rail still lists it. */
 const PHONE_STEPS = DOCK_ORDER.filter((id) => id !== "job");
@@ -78,6 +78,9 @@ export default function Builder() {
     setSearch(window.location.search || "");
   }, [pathname]);
   const view = pathToView(pathname, search);
+  /** /start?template=mint — set by the public /templates pages' "Use this template" links. */
+  const templateParam = new URLSearchParams(search).get("template") || undefined;
+  const templateFromUrl = isTemplateId(templateParam) ? templateParam : undefined;
   const authReturnPath = `${pathname}${search}`;
   const goToLogin = (next?: string) => {
     router.push(loginPath(next ?? authReturnPath));
@@ -556,7 +559,7 @@ export default function Builder() {
         <StartPage
           intent={view.intent}
           step={view.step}
-          templateId={snapshot.templateId}
+          templateId={templateFromUrl ?? snapshot.templateId}
           owned={mode === "ready"}
           busy={busy}
           busyLabel={busyLabel}
@@ -1040,7 +1043,7 @@ export default function Builder() {
               templateId={snapshot.templateId}
               data={snapshot.data}
               hideContact={false}
-              fitPagesInView={!mobileNarrow}
+              fitPageHeight
               onPick={
                 view.kind === "cv"
                   ? (section, focusId) => {

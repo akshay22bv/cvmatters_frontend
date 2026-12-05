@@ -50,7 +50,10 @@ export function StartPage({
 
   const openStep = (next: StartStep) => {
     setLinkError("");
-    router.push(startPath(next, intent));
+    // Keep a template picked on /templates/<id> when moving to upload / LinkedIn.
+    const picked = new URLSearchParams(window.location.search).get("template");
+    const path = startPath(next, intent);
+    router.push(picked ? `${path}${path.includes("?") ? "&" : "?"}template=${encodeURIComponent(picked)}` : path);
   };
 
   const title = useMemo(() => {
@@ -61,7 +64,7 @@ export function StartPage({
 
   const lead = useMemo(() => {
     if (step === "upload") {
-      return `Drop the file. The sections come out of it, then this opens ${
+      return `We fill in your details, experience, education, skills and other sections, then open ${
         intent === "job" ? "the job post" : intent === "field" ? "resumes in your field" : "the editor"
       }.`;
     }
@@ -109,18 +112,44 @@ export function StartPage({
                         </button>
                       </Reveal>
                       <Reveal className="board-ask-card-wrap" delay={90} blur={false}>
-                        <button type="button" className="board-ask-card" disabled={busy} onClick={() => openStep("upload")}>
+                        {/* Opens the file picker straight away (and takes a dropped file) — no extra page. */}
+                        <label
+                          className={dragging ? "board-ask-card is-drag" : "board-ask-card"}
+                          aria-disabled={busy || undefined}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            setDragging(true);
+                          }}
+                          onDragLeave={() => setDragging(false)}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            setDragging(false);
+                            const file = event.dataTransfer.files?.[0];
+                            if (file) onUpload(file, intent, layout);
+                          }}
+                        >
                           <span className="board-ico">
                             <IconUpload />
                           </span>
                           <span className="board-ask-copy">
                             <strong>Upload an existing CV</strong>
-                            <span>PDF, DOCX, or TXT. We read the sections out of the file.</span>
+                            <span>PDF, DOCX or TXT. Every section is filled in from your file.</span>
                           </span>
                           <span className="board-ask-go" aria-hidden="true">
-                            Upload file <IconChevronRight />
+                            Choose file <IconChevronRight />
                           </span>
-                        </button>
+                          <input
+                            type="file"
+                            className="sr-only"
+                            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                            disabled={busy}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = "";
+                              if (file) onUpload(file, intent, layout);
+                            }}
+                          />
+                        </label>
                       </Reveal>
                       <Reveal className="board-ask-card-wrap" delay={140} blur={false}>
                         <button type="button" className="board-ask-card" disabled={busy} onClick={() => openStep("linkedin")}>
@@ -161,7 +190,7 @@ export function StartPage({
                       <span>or drag and drop · PDF, DOCX, or TXT · up to 4 MB</span>
                       <input
                         type="file"
-                        accept=".pdf,.docx,.txt,application/pdf"
+                        accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
                         disabled={busy}
                         onChange={(event) => {
                           const file = event.target.files?.[0];
@@ -172,8 +201,8 @@ export function StartPage({
                     </label>
                     <aside className="board-ask-hints" aria-label="Upload tips">
                       <p>
-                        <strong>What we read</strong> — headings, experience, education, and skills when the file is structured. You can
-                        fix anything in the editor after import.
+                        <strong>What we read</strong> — contact details, summary, every job and internship, education (tables too),
+                        skills, projects, certifications, languages and any other section. You can change anything in the editor.
                       </p>
                     </aside>
                   </>

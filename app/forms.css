@@ -8447,3 +8447,363 @@ button.finish-check-grip:active {
   text-align: center;
 }
 
+
+/* ------------------------------------------------ Change design (gallery) --
+   Bigger dialog: live CV on the left, a filterable grid of large template
+   pictures on the right (Templates tab) and font / size / colour (Style tab).
+   ------------------------------------------------------------------------ */
+.picker-panel.is-gallery {
+  width: min(1280px, 100%);
+  height: min(860px, calc(100vh - 48px));
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 500px);
+  border-radius: 16px;
+}
+
+.picker-panel.is-gallery .picker-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.picker-head-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.picker-head-now {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.picker-head-now strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.picker-panel.is-gallery .dz-side {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dz-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 18px 0;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.dz-tab {
+  position: relative;
+  padding: 10px 12px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dz-tab:hover {
+  color: var(--ink);
+}
+
+.dz-tab.is-on {
+  color: var(--ink);
+}
+
+.dz-tab.is-on::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--picker-accent);
+}
+
+.dz-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 22px;
+}
+
+.dz-filters {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -14px -18px 14px;
+  padding: 14px 18px 12px;
+  background: color-mix(in srgb, var(--white) 94%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.dz-chip:hover {
+  border-color: color-mix(in srgb, var(--picker-accent) 45%, var(--line));
+}
+
+.dz-chip.is-on {
+  border-color: var(--picker-accent);
+  background: var(--picker-accent-soft);
+  color: var(--picker-accent-deep);
+}
+
+.dz-chip-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.dz-chip.is-on .dz-chip-count {
+  background: color-mix(in srgb, var(--picker-accent) 16%, transparent);
+}
+
+.dz-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+
+.dz-item {
+  min-width: 0;
+}
+
+.dz-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dz-shot {
+  position: relative;
+  display: block;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.dz-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1270 / 1797;
+  object-fit: cover;
+  object-position: top;
+  user-select: none;
+}
+
+.dz-card:hover .dz-shot,
+.dz-card:focus-visible .dz-shot {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--picker-accent) 45%, var(--line));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 30px rgba(0, 0, 0, 0.12);
+}
+
+.dz-card:focus-visible {
+  outline: none;
+}
+
+.dz-card:focus-visible .dz-shot {
+  outline: 2px solid var(--picker-accent);
+  outline-offset: 2px;
+}
+
+.dz-card.is-current .dz-shot {
+  border-color: var(--picker-accent);
+  box-shadow: 0 0 0 2px var(--picker-accent), 0 12px 28px rgba(26, 115, 121, 0.18);
+}
+
+.dz-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--picker-accent);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.dz-check svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dz-use {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translate(-50%, 6px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--black);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+  pointer-events: none;
+}
+
+.dz-card:hover .dz-use,
+.dz-card:focus-visible .dz-use {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.dz-name {
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.dz-card.is-current .dz-name {
+  color: var(--picker-accent-deep);
+}
+
+.dz-meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.dz-style {
+  display: grid;
+  align-content: start;
+  gap: 22px;
+}
+
+.dz-label {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.dz-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (hover: none) {
+  .dz-use {
+    display: none;
+  }
+}
+
+@media (max-width: 920px) {
+  .picker-panel.is-gallery {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(150px, 34dvh) minmax(0, 1fr);
+  }
+
+  .picker-panel.is-gallery .picker-head {
+    padding: 14px 56px 12px 16px;
+  }
+
+  .picker-panel.is-gallery .dz-side {
+    padding: 0;
+    border-top: 0;
+  }
+
+  .dz-tabs {
+    padding: 6px 12px 0;
+  }
+
+  .dz-panel {
+    padding: 12px 14px 20px;
+  }
+
+  .dz-filters {
+    top: -12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -12px -14px 12px;
+    padding: 12px 14px 10px;
+    scrollbar-width: none;
+  }
+
+  .dz-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dz-chip {
+    flex: none;
+  }
+
+  .dz-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 18px 12px;
+  }
+}
+
+/* Side column must not grow to its widest row (font strip); rows scroll instead. */
+.picker-panel.is-gallery .dz-side,
+.picker-panel.is-gallery .dz-panel,
+.picker-panel.is-gallery .dz-style .picker-block {
+  min-width: 0;
+}
+
+.picker-panel.is-gallery .dz-panel {
+  overflow-x: hidden;
+}
+
+.picker-panel.is-gallery .dz-style .picker-fonts-row {
+  overflow-x: auto;
+  max-width: 100%;
+}

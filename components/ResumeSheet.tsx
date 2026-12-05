@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { isValidElement, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import {
   ApexChrome,
   apexMainPieces,
@@ -650,6 +650,7 @@ function extraPieces(data: ResumeData, kind: ExtraKind, skip?: RegExp) {
   return (data.extras || [])
     .filter((extra) => extra.title.trim() && extra.items.some((item) => item.trim()))
     .filter((extra) => !(skip && skip.test(extra.title)))
+    .filter((extra) => !data.sideExtraIds?.includes(extra.id))
     .map((extra) => {
       const filled = extra.items.filter((item) => item.trim());
       const useBullets = extra.bullets === true;
@@ -1196,13 +1197,118 @@ function wrapForMeasure(templateId: TemplateId, children: ReactNode) {
   return children;
 }
 
+
+/** Two-column templates whose sidebar can take extra sections when it runs short. */
+const SIDE_COLUMN: Partial<Record<TemplateId, string>> = {
+  apex: "apex-side",
+  cabinet: "cab-side",
+  manor: "manor-side",
+  canvas: "canvas-side",
+  cobalt: "cobalt-side",
+  vault: "vault-side",
+  atlas: "atlas-side",
+};
+
+type Balance = { data: ResumeData; templateId: TemplateId; ids: string[]; done: boolean };
+
+/**
+ * Keeps two-column pages from leaving one column half empty. After layout it
+ * measures page one: while the sidebar ends well above the main column (or the
+ * page bottom when the main column runs on), it moves the last short extra
+ * section (achievements, passions, links, quote…) from the main column into the
+ * sidebar. Each move must fit, so it settles in a few frames and never loops.
+ * The result is layout only — `sideExtraIds` is never written back to the CV.
+ */
+function useColumnBalance(templateId: TemplateId, data: ResumeData, getPaper: () => HTMLElement | null) {
+  const sideClass = SIDE_COLUMN[templateId];
+  const [balance, setBalance] = useState<Balance>(() => ({ data, templateId, ids: [], done: false }));
+  const current: Balance =
+    balance.data === data && balance.templateId === templateId ? balance : { data, templateId, ids: [], done: false };
+  const ids = current.ids;
+  const effective = useMemo(
+    () => (ids.length ? { ...data, sideExtraIds: ids } : data),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, ids.join("|")],
+  );
+
+  useLayoutEffect(() => {
+    if (!sideClass || current.done || !sectionOnCv(data, "extras")) return;
+    let cancelled = false;
+    let frame = 0;
+    const run = () => {
+      if (cancelled) return;
+      const paper = getPaper();
+      const side = paper?.querySelector(`.${sideClass}`);
+      const main = paper?.querySelector(`.${ATS_MAIN[templateId]}`);
+      if (!paper || !(side instanceof HTMLElement) || !(main instanceof HTMLElement)) return;
+      const paperRect = paper.getBoundingClientRect();
+      const k = paperRect.height / (paper.offsetHeight || 1123) || 1;
+      const y = (value: number) => (value - paperRect.top) / k;
+      const sideRect = side.getBoundingClientRect();
+      const sidePad = parseFloat(getComputedStyle(side).paddingBottom) || 0;
+      const limit = Math.min(paper.offsetHeight - 28, y(sideRect.bottom) - sidePad - 4);
+      const sideKids = [...side.children].filter((node) => (node as HTMLElement).offsetHeight > 0 && !node.matches("[aria-hidden='true']"));
+      const sideBottom = sideKids.length ? Math.max(...sideKids.map((node) => y(node.getBoundingClientRect().bottom))) : y(sideRect.top);
+      const blocks = [...main.children].filter(
+        (node) => (node as HTMLElement).offsetHeight > 0 && !node.classList.contains("page-no"),
+      );
+      const mainBottom = blocks.length ? Math.max(...blocks.map((node) => y(node.getBoundingClientRect().bottom))) : y(main.getBoundingClientRect().top);
+
+      // The last move overfilled the sidebar: undo it and stop.
+      if (ids.length && sideBottom > limit + 2) {
+        setBalance({ ...current, ids: ids.slice(0, -1), done: true });
+        return;
+      }
+      const target = Math.min(limit, mainBottom);
+      const gap = target - sideBottom;
+      const widthRatio = Math.max(1, main.clientWidth / Math.max(120, side.clientWidth));
+      const growth = Math.min(2.4, Math.max(1.05, widthRatio * 0.72));
+      const candidates = (data.extras || [])
+        .filter((extra) => !ids.includes(extra.id))
+        .map((extra) => {
+          const filled = extra.items.filter((item) => item.trim());
+          const node = main.querySelector(`[data-section="extras"][data-focus="${CSS.escape(extra.id)}"]`);
+          return { extra, filled, node };
+        })
+        .filter(({ filled, node }) => {
+          if (!(node instanceof HTMLElement) || !filled.length || filled.length > 10) return false;
+          const avg = filled.reduce((total, item) => total + item.length, 0) / filled.length;
+          return avg <= 95;
+        })
+        .reverse();
+      const pick = candidates.find(({ node }) => gap >= (node as HTMLElement).offsetHeight * growth + 18);
+      if (!pick) {
+        setBalance({ ...current, done: true });
+        return;
+      }
+      setBalance({ ...current, ids: [...ids, pick.extra.id] });
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => requestAnimationFrame(run));
+    };
+    schedule();
+    document.fonts?.ready?.then(() => {
+      if (!cancelled) schedule();
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sideClass, templateId, data, ids.join("|"), current.done]);
+
+  return effective;
+}
+
 export function ResumeView({
   templateId: rawId,
-  data,
+  data: rawData,
   hideContact = false,
   onPick,
   cornerAction,
   fitPagesInView = false,
+  fitPageHeight = false,
   singlePagePreview = false,
 }: {
   templateId: TemplateId;
@@ -1213,14 +1319,23 @@ export function ResumeView({
   cornerAction?: ReactNode;
   /** Shrink scale so multiple pages fit without excessive scroll (e.g. Change design). */
   fitPagesInView?: boolean;
+  /**
+   * Full-screen preview: every page is scaled so one whole page fits the
+   * height of the scrolling host — no page cut off at the bottom of the window.
+   */
+  fitPageHeight?: boolean;
   /** Change-design modal: one sheet, all blocks — split layouts avoid bad pagination measure. */
   singlePagePreview?: boolean;
 }) {
   const templateId = readTemplateId(rawId);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const data = useColumnBalance(templateId, rawData, () => {
+    const paper = stageRef.current?.querySelector(".page-slot:first-child .paper");
+    return paper instanceof HTMLElement ? paper : null;
+  });
   const pieces = piecesFor(templateId, data, hideContact);
   const measurePieces = piecesFor(templateId, data, hideContact);
   const measureRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([pieces.map((_, index) => index)]);
   const [scale, setScale] = useState(0.62);
 
@@ -1275,13 +1390,24 @@ export function ResumeView({
         if (byHeight > 0.22) next = Math.min(next, byHeight);
       }
       const floor = width < 520 ? 0.38 : 0.42;
+      if (fitPageHeight) {
+        const host = node.closest<HTMLElement>(".preview-sheet-body") ?? node;
+        const style = getComputedStyle(host);
+        const room = host.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 8;
+        // Whole page in view; on a narrow phone width still wins so text stays readable.
+        if (room > 200 && width >= 520) next = Math.min(next, room / 1123);
+        setScale(Math.max(0.3, next));
+        return;
+      }
       setScale(Math.max(floor, next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+    const host = fitPageHeight ? node.closest<HTMLElement>(".preview-sheet-body") : null;
+    if (host) observer.observe(host);
     return () => observer.disconnect();
-  }, [fitPagesInView, resolvedPages.length, singlePagePreview]);
+  }, [fitPagesInView, fitPageHeight, resolvedPages.length, singlePagePreview]);
 
   useLayoutEffect(() => {
     if (singlePagePreview) return;
@@ -1391,7 +1517,7 @@ export function ResumeView({
 
 export function ResumeSheet({
   templateId: rawId,
-  data,
+  data: rawData,
   hideContact = false,
   preview = false,
   fill = false,
@@ -1409,10 +1535,11 @@ export function ResumeSheet({
   fill?: boolean;
 }) {
   const templateId = readTemplateId(rawId);
+  const paperRef = useRef<HTMLElement>(null);
+  const data = useColumnBalance(templateId, rawData, () => paperRef.current);
   const pieces = piecesFor(templateId, data, hideContact);
   const measurePieces = preview && !fill ? piecesFor(templateId, data, hideContact) : null;
   const measureRef = useRef<HTMLDivElement>(null);
-  const paperRef = useRef<HTMLElement>(null);
   const [firstPage, setFirstPage] = useState<{ indexes: number[]; total: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -1465,7 +1592,7 @@ export function ResumeSheet({
   const sheet = (
     <>
       {measure}
-      <Frame templateId={templateId} data={data} hideContact={hideContact} pageIndex={0} total={total} paperRef={preview ? paperRef : undefined}>
+      <Frame templateId={templateId} data={data} hideContact={hideContact} pageIndex={0} total={total} paperRef={paperRef}>
         {indexes.map((index) => pieces[index]).filter(Boolean)}
       </Frame>
     </>

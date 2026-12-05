@@ -340,6 +340,11 @@ export type ResumeData = {
   hiddenSections?: Array<"bio" | "experience" | "education" | "skills" | "extras">;
   /** What a shared copy reveals. Absent means neither. */
   share?: { email: boolean; phone: boolean };
+  /**
+   * Layout only — never saved. Extra-section ids the column balancer moved into
+   * a two-column template's sidebar so neither column is left half empty.
+   */
+  sideExtraIds?: string[];
 };
 
 export type ResumeRecord = {
