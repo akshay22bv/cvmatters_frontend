@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckRow } from "./Field";
 import { Monogram } from "./Monogram";
 import { useConfirm } from "./ConfirmProvider";
 import { Trash } from "./icons";
@@ -44,7 +43,6 @@ export function ProfilePage({
   backHref,
   slug,
   ownerKey,
-  onShare,
   onPlans,
   onSaved,
   onUse,
@@ -60,7 +58,6 @@ export function ProfilePage({
   backHref?: string;
   slug: string | null;
   ownerKey: string;
-  onShare: () => void;
   onPlans: () => void;
   onSaved: (next: { slug: string | null; isPublic: boolean }) => void;
   onUse: (record: ResumeRecord) => void;
@@ -72,7 +69,6 @@ export function ProfilePage({
   const freeCvLimit = 2;
 
   const [draft, setDraft] = useState(slug || suggestSlug(name) || "");
-  const [hosting, setHosting] = useState(isPublic);
   const [hostCvId, setHostCvId] = useState<string | null>(resumeId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -111,14 +107,12 @@ export function ProfilePage({
         const linked = rows.find((item) => item.isPublic && item.slug) || rows.find((item) => item.slug) || rows.find((item) => item.id === resumeId);
         setHostCvId(linked?.id || resumeId);
         setDraft(linked?.slug || slug || "");
-        setHosting(Boolean(linked?.isPublic ?? isPublic));
       })
       .catch(() => {
         if (!cancelled) {
           setResumes([]);
           setHostCvId(resumeId);
           setDraft(slug || "");
-          setHosting(isPublic);
         }
       });
     return () => {
@@ -204,7 +198,7 @@ export function ProfilePage({
     try {
       const saved = await updateHosting(targetId, {
         ownerKey,
-        isPublic: hosting,
+        isPublic: true,
         slug: slugDraft || null,
       });
       const rows = await listResumes(ownerKey);
@@ -269,7 +263,7 @@ export function ProfilePage({
     }
   };
 
-  const shareStatus = savedPublic && publicPath ? "Live" : hosting ? "Ready to publish" : "Private";
+  const shareStatus = savedPublic && publicPath ? "Live" : "Not published";
 
   return (
     <div className="prof">
@@ -322,11 +316,7 @@ export function ProfilePage({
             {data.personal.location ? <p className="prof-banner-meta">{data.personal.location}</p> : null}
           </div>
           <div className="prof-hero-actions prof-banner-actions">
-            {account.user ? (
-              <button type="button" className="prof-btn is-soft" onClick={onShare}>
-                Sharing settings
-              </button>
-            ) : (
+            {account.user ? null : (
               <button type="button" className="prof-btn is-soft" onClick={() => router.push(loginPath("/profile"))}>
                 Sign in
               </button>
@@ -480,13 +470,6 @@ export function ProfilePage({
                   </select>
                 </label>
               ) : null}
-              <CheckRow
-                className="prof-host-check"
-                label="Make this link public — anyone with it can view and rate the CV"
-                checked={hosting}
-                disabled={busy || !(hostCvId || resumeId)}
-                onChange={setHosting}
-              />
             </div>
 
             {!account.user ? (

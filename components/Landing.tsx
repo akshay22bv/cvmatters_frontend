@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadScreen } from "./LoadScreen";
 import { SiteFooter } from "./SiteFooter";
@@ -132,7 +133,7 @@ export function Landing({
           <div className="board-rail">
             <Reveal className="board-intro" blur={false}>
               <p className="board-kicker">Go further</p>
-              <h2 className="board-heading">Tailor to a role or see your industry</h2>
+              <h2 className="board-heading">Tailor to a role or pick a look</h2>
               <p className="board-lead is-narrow">Same editor—pick the path that fits what you need next.</p>
             </Reveal>
             <div className="board-action-cards">
@@ -147,14 +148,14 @@ export function Landing({
                 </button>
               </Reveal>
               <Reveal className="board-action-card" delay={100} blur={false}>
-                <h3 className="board-action-title">Browse your field</h3>
-                <p className="board-action-body">Open shared CVs from people in your line to see tone, structure, and strengths.</p>
-                <button type="button" className="board-pill board-pill-outline" disabled={busy} onClick={() => pickIntent("field")}>
-                  <span className="board-pill-label">Continue</span>
+                <h3 className="board-action-title">Browse templates</h3>
+                <p className="board-action-body">See every layout full size, then start your CV in the one you like.</p>
+                <Link href="/templates" className="board-pill board-pill-outline">
+                  <span className="board-pill-label">See templates</span>
                   <span className="board-pill-icon" aria-hidden="true">
                     <IconChevronRight />
                   </span>
-                </button>
+                </Link>
               </Reveal>
             </div>
           </div>
@@ -223,7 +224,6 @@ export function Landing({
           busy={busy}
           onBuild={() => pickIntent("build")}
           onJob={() => pickIntent("job")}
-          onField={() => pickIntent("field")}
         />
       </section>
     </div>

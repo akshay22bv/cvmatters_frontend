@@ -40,7 +40,6 @@ const CHANNELS = [
 const SELF_SERVE = [
   { href: "/about#how-it-works", label: "How CV Matters works" },
   { href: "/cv/details", label: "Open the CV editor" },
-  { href: "/examples", label: "Browse examples in your field" },
   { href: "/privacy", label: "Privacy policy" },
   { href: "/terms", label: "Terms of use" },
   { href: "/billing/return", label: "After payment — billing return page" },

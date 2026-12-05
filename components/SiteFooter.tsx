@@ -46,15 +46,13 @@ export function SiteFooter({
   busy = false,
   onBuild,
   onJob,
-  onField,
 }: {
   busy?: boolean;
   onBuild?: () => void;
   onJob?: () => void;
-  onField?: () => void;
 }) {
   const { supportEmail } = useSiteContact();
-  const showActions = Boolean(onBuild && onJob && onField);
+  const showActions = Boolean(onBuild && onJob);
   const templatesHref = showActions ? "#templates" : "/#templates";
   const year = new Date().getFullYear();
 
@@ -71,12 +69,10 @@ export function SiteFooter({
     productLinks.push(
       { type: "action", label: "Build your CV", onClick: onBuild!, disabled: busy },
       { type: "action", label: "Match a job", onClick: onJob!, disabled: busy },
-      { type: "action", label: "Your field", onClick: onField!, disabled: busy },
     );
   }
 
   const siteLinks: FootLink[] = [
-    { type: "link", href: "/examples", label: "Examples by field" },
     { type: "link", href: "/blog", label: "Blog" },
     { type: "link", href: "/help", label: "Help" },
     { type: "link", href: "/about", label: "About us" },

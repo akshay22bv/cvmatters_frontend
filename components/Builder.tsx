@@ -20,7 +20,6 @@ import { LoadScreen } from "./LoadScreen";
 import { CvAiDrawer } from "./CvAiDrawer";
 import { CvMobileChrome, CvSectionRail, SliceBack, SliceContinue, SliceViewCv } from "./CvChrome";
 import { DOCK_ORDER } from "./SideNav";
-import { ProfileDialog } from "./ProfileDialog";
 import { TemplateDialog } from "./TemplateDialog";
 import { IconAiDots, IconArrowUp, IconDownload, IconOpenBook, IconPalette, IconSpinner } from "./icons";
 import { adjustResume, ensureResume, importResume, improveText, loadMine, loadRatings, readJobLink, updateResume } from "@/lib/api";
@@ -111,7 +110,6 @@ export default function Builder() {
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [lookIntent, setLookIntent] = useState<"layout" | "look">("layout");
-  const [profileOpen, setProfileOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
   const [gate, setGate] = useState<null | "plan">(null);
@@ -349,11 +347,6 @@ export default function Builder() {
   const destination = (intent: DashIntent): PanelId => (intent === "job" ? "job" : "details");
 
   const afterCreateNavigate = (intent: DashIntent) => {
-    if (intent === "field") {
-      setPanel("details");
-      router.push("/examples");
-      return;
-    }
     const next = destination(intent);
     setPanel(next);
     router.push(panelPath(next));
@@ -597,11 +590,6 @@ export default function Builder() {
         onOpen={
           ready
             ? (intent) => {
-                if (intent === "field") {
-                  setPanel("details");
-                  router.push("/examples");
-                  return;
-                }
                 const next = destination(intent);
                 setPanel(next);
                 router.push(panelPath(next));
@@ -634,7 +622,6 @@ export default function Builder() {
           backHref={snapshot.id ? panelPath(panel || "details") : undefined}
           slug={snapshot.slug}
           ownerKey={owner.current}
-          onShare={() => setProfileOpen(true)}
           onPlans={() => {
             afterGate.current = null;
             setGateReason("");
@@ -1058,20 +1045,6 @@ export default function Builder() {
         </div>
       )}
 
-      <ProfileDialog
-        open={profileOpen}
-        account={account}
-        data={snapshot.data}
-        isPublic={snapshot.isPublic}
-        busy={saveState === "saving"}
-        onClose={() => setProfileOpen(false)}
-        onData={(data) => patch({ data })}
-        onPublic={async (isPublic) => {
-          patch({ isPublic });
-          live.current = { ...live.current, isPublic };
-          await flush();
-        }}
-      />
 
       <TemplateDialog
         open={templatesOpen}

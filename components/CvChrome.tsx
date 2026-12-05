@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IconAiDots, IconChevronLeft, IconChevronRight, IconCreate, IconDownload, IconLayers, IconMenu, IconOpenBook, IconPalette, IconSpinner, IconUser, Logo } from "./icons";
+import { IconAiDots, IconChevronLeft, IconChevronRight, IconCreate, IconDownload, IconMenu, IconOpenBook, IconPalette, IconSpinner, IconUser, Logo } from "./icons";
 import { SECTIONS, sectionFilled } from "./SideNav";
 import type { PanelId, ResumeData } from "@/lib/types";
 
@@ -52,14 +52,6 @@ export function CvSectionRail({
         })}
       </nav>
       <div className="slice-rail-foot">
-        <Link
-          href="/examples"
-          className={`slice-rail-examples${examplesActive ? " is-on" : ""}`}
-          aria-label="CV examples in your field"
-          title="CV examples"
-        >
-          <IconLayers />
-        </Link>
         <Link
           href="/profile"
           className={`slice-rail-profile${onProfile ? " is-on" : ""}`}
@@ -184,12 +176,6 @@ export function CvMobileChrome({
                   <IconUser />
                 </span>
                 Profile
-              </Link>
-              <Link href="/examples" className="slice-sheet-action" onClick={() => setOpen(false)}>
-                <span className="slice-sheet-action-ico" aria-hidden="true">
-                  <IconLayers />
-                </span>
-                Examples
               </Link>
               <Link href="/start" className="slice-sheet-action" onClick={() => setOpen(false)}>
                 <span className="slice-sheet-action-ico" aria-hidden="true">

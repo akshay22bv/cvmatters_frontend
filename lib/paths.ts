@@ -178,7 +178,7 @@ export const SECTION_LABEL: Record<string, string> = {
 };
 
 export function parseStartIntent(value: string | null | undefined): StartIntent {
-  if (value === "job" || value === "field") return value;
+  if (value === "job") return value;
   return "build";
 }
 
@@ -236,7 +236,8 @@ export function pathToView(pathname: string, search = ""): AppView {
   if (parts.length === 1 && parts[0] === "profile") return { kind: "profile" };
   if (parts.length === 1 && parts[0] === "about") return { kind: "about" };
   if (parts.length === 1 && parts[0] === "contact") return { kind: "contact" };
-  if (parts.length === 1 && parts[0] === "examples") return { kind: "examples" };
+  // /examples (CVs by field) is switched off for now and returns a 404.
+  if (parts.length === 1 && parts[0] === "examples") return { kind: "not-found" };
   // Legacy `/r/name` still works; prefer bare `/name`.
   if (parts[0] === "r" && parts.length === 2 && parts[1]) {
     return { kind: "public", id: parts[1] };
