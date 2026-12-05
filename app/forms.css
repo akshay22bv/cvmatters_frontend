@@ -6631,10 +6631,11 @@ button.finish-check-grip:active {
   color: color-mix(in srgb, var(--prof-muted) 70%, transparent);
 }
 
+/* Name, then the Active pill right beside it, centred on the name's line. */
 .prof-cv-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -6652,11 +6653,11 @@ button.finish-check-grip:active {
   align-items: center;
   flex: none;
   margin: 0;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--accent-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lime) 18%, white);
   color: var(--accent-strong);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
@@ -7234,11 +7235,12 @@ button.finish-check-grip:active {
   }
 
   .prof-cv-head {
-    align-items: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
   }
 
   .prof-cv-head strong {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     white-space: normal;
   }
 
