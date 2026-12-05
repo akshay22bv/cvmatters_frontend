@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { runAiCommand } from "@/lib/api";
 import type { ResumeData, TemplateId } from "@/lib/types";
 import { IconAiDots, IconArrowUp } from "./icons";
@@ -195,7 +195,7 @@ export function CvAiDrawer({
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [showRecs, setShowRecs] = useState(true);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -217,6 +217,14 @@ export function CvAiDrawer({
     if (!scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, busy, showRecs]);
+
+  // Auto-grow the composer to fit its text, up to the CSS max-height (then it scrolls).
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [query]);
 
   const send = async (rawPrompt?: string) => {
     const prompt = (rawPrompt ?? query).trim();
@@ -393,25 +401,40 @@ export function CvAiDrawer({
               void send();
             }}
           >
-            <div className="ai-composer-pill">
-              <input
+            {/* Grows with the text (pasted job posts, long prompts), then scrolls. */}
+            <div className="ai-composer-box" onClick={() => inputRef.current?.focus()}>
+              <textarea
                 ref={inputRef}
-                type="text"
                 className="ai-composer-input"
+                rows={1}
                 value={query}
                 disabled={busy}
-                placeholder="Ask anything"
+                placeholder="Ask anything, or paste a job post"
                 aria-label="Ask AI anything about your CV"
                 onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  // Enter sends; Shift+Enter adds a line. Leave IME composition alone.
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void send();
+                  }
+                }}
               />
-              <button
-                type="submit"
-                className="ai-composer-send"
-                disabled={busy || !query.trim()}
-                aria-label="Send"
-              >
-                {busy ? <span className="ai-composer-spin" aria-hidden="true" /> : <IconArrowUp />}
-              </button>
+              <div className="ai-composer-row">
+                {query.length > 140 ? (
+                  <span className="ai-composer-hint" aria-hidden="true">
+                    {query.length.toLocaleString()} characters
+                  </span>
+                ) : null}
+                <button
+                  type="submit"
+                  className="ai-composer-send"
+                  disabled={busy || !query.trim()}
+                  aria-label="Send"
+                >
+                  {busy ? <span className="ai-composer-spin" aria-hidden="true" /> : <IconArrowUp />}
+                </button>
+              </div>
             </div>
           </form>
           <p className="ai-drawer-note">You are interacting with an AI assistant · Undo anytime.</p>

@@ -306,7 +306,7 @@ export function formalPieces(data: ResumeData, hideContact: boolean) {
     <Block key="head" section="details">
       <header className="formal-head">
         <div className="formal-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
-        <p className="formal-contact">{contacts.length ? contacts.join(" | ") : "email | phone | city"}</p>
+        {contacts.length ? <p className="formal-contact">{contacts.join(" | ")}</p> : null}
       </header>
     </Block>,
   ];
@@ -678,10 +678,12 @@ export function ManorSide({ data, hideContact }: { data: ResumeData; hideContact
       <div className="manor-photo" data-section="details">
         <Monogram name={data.personal.fullName} photoUrl={data.personal.photoUrl} size={118} />
       </div>
-      <div data-section="details">
-        <ResumeSectionLabel className="manor-label">Contact</ResumeSectionLabel>
-        <IconContacts personal={data.personal} hideContact={hideContact} className="manor-contacts" />
-      </div>
+      {contactRows(data.personal, hideContact).length ? (
+        <div data-section="details">
+          <ResumeSectionLabel className="manor-label">Contact</ResumeSectionLabel>
+          <IconContacts personal={data.personal} hideContact={hideContact} className="manor-contacts" />
+        </div>
+      ) : null}
       {sectionOnCv(data, "education") ? (
         <div data-section="education">
           <ResumeSectionLabel className="manor-label">Education</ResumeSectionLabel>
@@ -921,7 +923,7 @@ export function studioPieces(data: ResumeData, hideContact: boolean) {
       <header className="studio-head">
         <div className="studio-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
         <p className="studio-role">{data.personal.title ? <RichLine text={data.personal.title} /> : "Your title"}</p>
-        <p className="studio-contact">{contacts.length ? contacts.join("  |  ") : "email | phone | web"}</p>
+        {contacts.length ? <p className="studio-contact">{contacts.join("  |  ")}</p> : null}
       </header>
     </Block>,
   ];
@@ -1042,10 +1044,12 @@ export function VaultSide({ data, hideContact }: { data: ResumeData; hideContact
             <Monogram name={data.personal.fullName} photoUrl={data.personal.photoUrl} size={120} />
           </div>
         ) : null}
-        <div data-section="details">
-          <ResumeSectionLabel className="vault-side-label">Contact</ResumeSectionLabel>
-          <IconContacts personal={data.personal} hideContact={hideContact} className="vault-contacts" />
-        </div>
+        {contactRows(data.personal, hideContact).length ? (
+          <div data-section="details">
+            <ResumeSectionLabel className="vault-side-label">Contact</ResumeSectionLabel>
+            <IconContacts personal={data.personal} hideContact={hideContact} className="vault-contacts" />
+          </div>
+        ) : null}
         {sectionOnCv(data, "education") ? (
           <div data-section="education">
             <ResumeSectionLabel className="vault-side-label">Education</ResumeSectionLabel>

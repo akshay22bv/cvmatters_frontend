@@ -1,3 +1,4 @@
+import type { ResumeData } from "./types";
 import { isValidElement, type ReactNode } from "react";
 
 /** Body blocks that can move on the page. Header / details stay first. */
@@ -52,6 +53,38 @@ export function sectionsOmittedFromPage(data: {
   const hidden = resolveHiddenSections(data);
   if (!(data.summary || "").trim() && !hidden.includes("bio")) return [...hidden, "bio"];
   return hidden;
+}
+
+const filled = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+
+/**
+ * What a template should paint: entries with nothing typed in are dropped and
+ * every section left with no content is hidden — no empty headings or
+ * "will show here" placeholders on the page. Editor state is not changed.
+ */
+export function pageData<T extends ResumeData>(data: T): T {
+  const experience = (data.experience || []).filter(
+    (job) => filled(job.role) || filled(job.company) || (job.bullets || []).some(filled),
+  );
+  const education = (data.education || []).filter((item) => filled(item.degree) || filled(item.school) || filled(item.detail));
+  const skills = {
+    industry: (data.skills?.industry || []).filter(filled),
+    tools: (data.skills?.tools || []).filter(filled),
+    other: (data.skills?.other || []).filter(filled),
+  };
+  const extras = (data.extras || [])
+    .map((extra) => ({ ...extra, items: (extra.items || []).filter(filled) }))
+    .filter((extra) => extra.items.length > 0);
+
+  const empty: BodySectionId[] = [];
+  if (!filled(data.summary)) empty.push("bio");
+  if (!experience.length) empty.push("experience");
+  if (!education.length) empty.push("education");
+  if (!skillTags(skills).length) empty.push("skills");
+  if (!extras.length) empty.push("extras");
+
+  const hidden = [...new Set([...resolveHiddenSections(data), ...empty])];
+  return { ...data, experience, education, skills, extras, hiddenSections: hidden };
 }
 
 export function toggleHiddenSection(

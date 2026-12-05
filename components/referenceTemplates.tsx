@@ -30,7 +30,7 @@ export function skylinePieces(data: ResumeData, hideContact: boolean) {
       <header className="skyline-head">
         <div className="skyline-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
         <p className="skyline-role">{data.personal.title ? <RichLine text={data.personal.title} /> : "Your title"}</p>
-        <p className="skyline-contact">{contacts.length ? contacts.join("  |  ") : "Phone | Email | Website"}</p>
+        {contacts.length ? <p className="skyline-contact">{contacts.join("  |  ")}</p> : null}
         <hr className="skyline-rule" aria-hidden="true" />
       </header>
     </Block>,
@@ -259,17 +259,19 @@ export function AtlasSide({ data, hideContact }: { data: ResumeData; hideContact
   const rows = contactRows(data.personal, hideContact);
   return (
     <aside className="atlas-side">
-      <div data-section="details">
-        <ResumeSectionLabel className="atlas-side-label">Personal Details</ResumeSectionLabel>
-        <div className="atlas-detail-grid">
-          {rows.map((row, index) => (
-            <div key={`${row.kind}-${index}`}>
-              <span className="atlas-detail-k"><RichLine text={row.kind === "pin" ? "Address" : row.kind === "phone" ? "Phone" : row.kind === "mail" ? "Email" : row.kind} /></span>
-              <span className="atlas-detail-v"><RichLine text={row.text} /></span>
-            </div>
-          ))}
+      {rows.length ? (
+        <div data-section="details">
+          <ResumeSectionLabel className="atlas-side-label">Personal Details</ResumeSectionLabel>
+          <div className="atlas-detail-grid">
+            {rows.map((row, index) => (
+              <div key={`${row.kind}-${index}`}>
+                <span className="atlas-detail-k"><RichLine text={row.kind === "pin" ? "Address" : row.kind === "phone" ? "Phone" : row.kind === "mail" ? "Email" : row.kind} /></span>
+                <span className="atlas-detail-v"><RichLine text={row.text} /></span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
       {sectionOnCv(data, "skills") ? (
         <div data-section="skills">
           <ResumeSectionLabel className="atlas-side-label">Skills</ResumeSectionLabel>
@@ -302,7 +304,7 @@ export function beaconPieces(data: ResumeData, hideContact: boolean) {
     <Block key="head" section="details">
       <header className="beacon-head">
         <div className="beacon-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
-        <p className="beacon-contact">{contactLine || "Location · Phone · Email"}</p>
+        {contactLine ? <p className="beacon-contact">{contactLine}</p> : null}
         <span className="beacon-rule" aria-hidden="true" />
       </header>
     </Block>,

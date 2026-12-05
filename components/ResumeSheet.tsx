@@ -36,7 +36,7 @@ import { FormattedText, RichLine } from "./Formatted";
 import { Monogram } from "./Monogram";
 import { ResumeDecorProvider, ResumeSectionLabel } from "./ResumeSectionLabel";
 import { plainRange } from "@/lib/content";
-import { orderPieces, resolveSectionOrder, sectionOnCv, sectionsOmittedFromPage, skillTags } from "@/lib/sectionOrder";
+import { orderPieces, pageData, resolveSectionOrder, sectionOnCv, sectionsOmittedFromPage, skillTags } from "@/lib/sectionOrder";
 import { fontClass, paperStyle, readTemplateId, type PanelId, type ResumeData, type StepId, type TemplateId } from "@/lib/types";
 
 /** Horizontal inset for split job bullets when the template body uses section padding, not paper padding. */
@@ -1329,7 +1329,9 @@ export function ResumeView({
 }) {
   const templateId = readTemplateId(rawId);
   const stageRef = useRef<HTMLDivElement>(null);
-  const data = useColumnBalance(templateId, rawData, () => {
+  // Empty sections and blank entries never reach the page.
+  const shown = useMemo(() => pageData(rawData), [rawData]);
+  const data = useColumnBalance(templateId, shown, () => {
     const paper = stageRef.current?.querySelector(".page-slot:first-child .paper");
     return paper instanceof HTMLElement ? paper : null;
   });
@@ -1536,7 +1538,9 @@ export function ResumeSheet({
 }) {
   const templateId = readTemplateId(rawId);
   const paperRef = useRef<HTMLElement>(null);
-  const data = useColumnBalance(templateId, rawData, () => paperRef.current);
+  // Empty sections and blank entries never reach the page.
+  const shown = useMemo(() => pageData(rawData), [rawData]);
+  const data = useColumnBalance(templateId, shown, () => paperRef.current);
   const pieces = piecesFor(templateId, data, hideContact);
   const measurePieces = preview && !fill ? piecesFor(templateId, data, hideContact) : null;
   const measureRef = useRef<HTMLDivElement>(null);

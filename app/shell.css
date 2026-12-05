@@ -4051,57 +4051,77 @@ body.is-examples-preview .cv-editor-shell .layout {
 /* Bottom composer — one bar only (hide duplicate work-ai-pill while open) */
 .ai-drawer-foot {
   flex: none;
-  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
   background: #ffffff;
-  border-top: 1px solid #ececef;
-  box-shadow: 0 -10px 28px rgba(17, 17, 17, 0.05);
 }
 
 .ai-composer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
   width: 100%;
   min-width: 0;
 }
 
-.ai-composer-pill {
-  flex: 1 1 auto;
-  min-width: 0;
+/* Light chat-style composer: white card, soft border, grows with text, send bottom-right. */
+.ai-composer-box {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 46px;
-  padding: 4px 5px 4px 14px;
-  border-radius: 999px;
-  background: #18181b;
-  border: 1px solid #27272a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 12px 10px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 6px 20px rgba(17, 17, 17, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  cursor: text;
 }
 
-.ai-composer-pill:focus-within {
-  background: #1c1c20;
-  border-color: #3f3f46;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.18);
+.ai-composer-box:focus-within {
+  border-color: #c9c9cf;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.05), 0 10px 28px rgba(17, 17, 17, 0.09);
 }
 
 .ai-composer-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: min(240px, 34vh);
+  margin: 0;
+  padding: 0 4px 0 0;
   border: 0;
-  padding: 0;
   background: transparent;
-  color: #fafafa;
-  font-size: 14px;
+  color: #18181b;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
 }
 
 .ai-composer-input::placeholder {
   color: #a1a1aa;
+}
+
+.ai-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.ai-composer-hint {
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #a1a1aa;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .ai-composer-send {
@@ -4112,28 +4132,34 @@ body.is-examples-preview .cv-editor-shell .layout {
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: #fafafa;
-  color: #18181b;
+  border-radius: 10px;
+  background: #18181b;
+  color: #ffffff;
   cursor: pointer;
-  transition: background 0.14s ease, opacity 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.ai-composer-send svg {
+  width: 17px;
+  height: 17px;
 }
 
 .ai-composer-send:hover:not(:disabled) {
-  background: #ffffff;
+  background: #000000;
+  transform: translateY(-1px);
 }
 
 .ai-composer-send:disabled {
-  background: #3f3f46;
-  color: #71717a;
+  background: #f1f1f3;
+  color: #b4b4bb;
   cursor: default;
 }
 
 .ai-composer-spin {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(24, 24, 27, 0.2);
-  border-top-color: #18181b;
+  border: 2px solid rgba(24, 24, 27, 0.18);
+  border-top-color: #52525b;
   border-radius: 999px;
   animation: cv-ai-spin 0.7s linear infinite;
 }
@@ -4202,4 +4228,13 @@ body.is-examples-preview .cv-editor-shell .layout {
 @media print {
   .rail, .dock, .work-top, .work-progress-row, .work-bar, .work-foot, .look-badge, .look-ats, .look-swap, .look-note, .look-print, .look-dock, .look-mobile, .slice-rail, .slice-mobile-head, .slice-sheet, .cv-editor-shell, .ai-drawer-wrap { display: none !important; }
   .layout { display: block !important; padding-bottom: 0 !important; }
+}
+
+/* Long pasted prompts: keep line breaks, wrap long words, and cap the bubble so it never fills the drawer. */
+.ai-msg.is-user .ai-msg-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
