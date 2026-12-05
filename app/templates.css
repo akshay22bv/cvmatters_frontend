@@ -17,6 +17,26 @@
   overflow-wrap: anywhere;
 }
 
+/* Contact links (email, phone, LinkedIn, GitHub, sites) look like the text around them.
+   They are real <a href> so the downloaded PDF and the public page are clickable; inside
+   the editor and gallery previews they stay inert so a tap edits instead of leaving. */
+.paper a.contact-link {
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  letter-spacing: inherit;
+  pointer-events: none;
+}
+
+.public-stage .paper a.contact-link {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.public-stage .paper a.contact-link:hover {
+  text-decoration: underline;
+}
+
 /* Resume previews: stop mobile Safari painting phone/email as default blue links. */
 .paper a[x-apple-data-detectors],
 .paper a[x-apple-data-detectors-type],

@@ -7,7 +7,7 @@ import { ResumeSectionLabel } from "./ResumeSectionLabel";
 import { plainRange } from "@/lib/content";
 import { sectionOnCv, sectionRenders } from "@/lib/sectionOrder";
 import type { ResumeData } from "@/lib/types";
-import { IconContacts, contactRows, pushJobBullets, renderSideExtras } from "./atsTemplates";
+import { ContactValue, IconContacts, JoinedContacts, contactRows, pushJobBullets, renderSideExtras } from "./atsTemplates";
 import { skillTags } from "@/lib/sectionOrder";
 
 function skillList(skills: ResumeData["skills"]) {
@@ -24,13 +24,13 @@ function Block({ section, focus, children }: { section?: string; focus?: string;
 
 /** SME — centred blue name, pale blue section bars, pipe contact (reference: QwikResume SME). */
 export function skylinePieces(data: ResumeData, hideContact: boolean) {
-  const contacts = contactRows(data.personal, hideContact).map((row) => row.text);
+  const contacts = contactRows(data.personal, hideContact);
   const pieces: ReactNode[] = [
     <Block key="head" section="details">
       <header className="skyline-head">
         <div className="skyline-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
         <p className="skyline-role">{data.personal.title ? <RichLine text={data.personal.title} /> : "Your title"}</p>
-        {contacts.length ? <p className="skyline-contact">{contacts.join("  |  ")}</p> : null}
+        {contacts.length ? <p className="skyline-contact"><JoinedContacts rows={contacts} sep="  |  " /></p> : null}
         <hr className="skyline-rule" aria-hidden="true" />
       </header>
     </Block>,
@@ -266,7 +266,7 @@ export function AtlasSide({ data, hideContact }: { data: ResumeData; hideContact
             {rows.map((row, index) => (
               <div key={`${row.kind}-${index}`}>
                 <span className="atlas-detail-k"><RichLine text={row.kind === "pin" ? "Address" : row.kind === "phone" ? "Phone" : row.kind === "mail" ? "Email" : row.kind} /></span>
-                <span className="atlas-detail-v"><RichLine text={row.text} /></span>
+                <span className="atlas-detail-v">{row.href ? <ContactValue row={row} className="atlas-detail-link" /> : <RichLine text={row.text} />}</span>
               </div>
             ))}
           </div>
@@ -299,7 +299,7 @@ export function AtlasChrome({ data, hideContact }: { data: ResumeData; hideConta
 /** Label rail + content (reference: Aya Lee). */
 export function beaconPieces(data: ResumeData, hideContact: boolean) {
   const contacts = contactRows(data.personal, hideContact);
-  const contactLine = contacts.map((r) => r.text).join("  ·  ");
+  const contactLine = contacts.length ? <JoinedContacts rows={contacts} sep="  ·  " /> : null;
   const pieces: ReactNode[] = [
     <Block key="head" section="details">
       <header className="beacon-head">

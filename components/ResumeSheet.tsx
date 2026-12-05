@@ -24,6 +24,8 @@ import {
   COBALT_SIDEBAR_EXTRA_SKIP,
   THUMB_SIDEBAR_EXTRA_SKIP,
   VAULT_SIDEBAR_EXTRA_SKIP,
+  ContactValue,
+  JoinedContacts,
 } from "./atsTemplates";
 import {
   AtlasChrome,
@@ -36,6 +38,7 @@ import { FormattedText, RichLine } from "./Formatted";
 import { Monogram } from "./Monogram";
 import { ResumeDecorProvider, ResumeSectionLabel } from "./ResumeSectionLabel";
 import { plainRange } from "@/lib/content";
+import { contactHref } from "@/lib/contactLinks";
 import { orderPieces, pageData, resolveSectionOrder, sectionOnCv, sectionsOmittedFromPage, skillTags } from "@/lib/sectionOrder";
 import { fontClass, paperStyle, readTemplateId, type PanelId, type ResumeData, type StepId, type TemplateId } from "@/lib/types";
 
@@ -132,23 +135,23 @@ function ContactLines({
   plain?: boolean;
 }) {
   const place = [personal.location, personal.pincode].filter(Boolean).join(" ");
-  const rows: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio"; text: string }[] = [];
+  const rows: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio"; text: string; href?: string }[] = [];
   if (place) rows.push({ kind: "pin", text: place });
-  if (!hideContact && personal.phone) rows.push({ kind: "phone", text: personal.phone });
-  if (!hideContact && personal.email) rows.push({ kind: "mail", text: personal.email });
-  if (personal.linkedin) rows.push({ kind: "linkedin", text: linkLabel(personal.linkedin) });
-  if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github) });
-  if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website) });
-  if (personal.portfolio) rows.push({ kind: "portfolio", text: linkLabel(personal.portfolio) });
+  if (!hideContact && personal.phone) rows.push({ kind: "phone", text: personal.phone, href: contactHref("phone", personal.phone) });
+  if (!hideContact && personal.email) rows.push({ kind: "mail", text: personal.email, href: contactHref("mail", personal.email) });
+  if (personal.linkedin) rows.push({ kind: "linkedin", text: linkLabel(personal.linkedin), href: contactHref("linkedin", personal.linkedin) });
+  if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github), href: contactHref("github", personal.github) });
+  if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website), href: contactHref("web", personal.website) });
+  if (personal.portfolio) rows.push({ kind: "portfolio", text: linkLabel(personal.portfolio), href: contactHref("portfolio", personal.portfolio) });
   if (plain) {
-    return <p className="contact-plain">{rows.map((row) => row.text).join("  ·  ")}</p>;
+    return <p className="contact-plain"><JoinedContacts rows={rows} sep="  ·  " /></p>;
   }
   return (
     <>
       {rows.map((row) => (
         <div className="contact-line" key={row.kind}>
           <ContactIcon kind={row.kind} />
-          <span className="contact-val">{row.text}</span>
+          <ContactValue row={row} />
         </div>
       ))}
     </>

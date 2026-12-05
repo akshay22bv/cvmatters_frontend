@@ -7,6 +7,7 @@ import { ResumeSectionLabel } from "./ResumeSectionLabel";
 import { plainRange } from "@/lib/content";
 import { sectionOnCv, sectionRenders, skillTags } from "@/lib/sectionOrder";
 import type { ResumeData } from "@/lib/types";
+import { contactHref } from "@/lib/contactLinks";
 
 function linkLabel(value: string) {
   return value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
@@ -68,17 +69,43 @@ export function MetaIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin"
 
 type ContactKind = "pin" | "phone" | "mail" | "linkedin" | "github" | "web";
 
+export type ContactRow = { kind: ContactKind; text: string; href?: string };
+
 export function contactRows(personal: ResumeData["personal"], hideContact?: boolean) {
   const place = [personal.location, personal.pincode].filter(Boolean).join(" ");
-  const rows: { kind: ContactKind; text: string }[] = [];
-  if (!hideContact && personal.phone) rows.push({ kind: "phone", text: personal.phone });
-  if (!hideContact && personal.email) rows.push({ kind: "mail", text: personal.email });
+  const rows: ContactRow[] = [];
+  if (!hideContact && personal.phone) rows.push({ kind: "phone", text: personal.phone, href: contactHref("phone", personal.phone) });
+  if (!hideContact && personal.email) rows.push({ kind: "mail", text: personal.email, href: contactHref("mail", personal.email) });
   if (place) rows.push({ kind: "pin", text: place });
-  if (personal.linkedin) rows.push({ kind: "linkedin", text: linkLabel(personal.linkedin) });
-  if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github) });
-  if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website) });
-  if (personal.portfolio) rows.push({ kind: "web", text: linkLabel(personal.portfolio) });
+  if (personal.linkedin) rows.push({ kind: "linkedin", text: linkLabel(personal.linkedin), href: contactHref("linkedin", personal.linkedin) });
+  if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github), href: contactHref("github", personal.github) });
+  if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website), href: contactHref("web", personal.website) });
+  if (personal.portfolio) rows.push({ kind: "web", text: linkLabel(personal.portfolio), href: contactHref("portfolio", personal.portfolio) });
   return rows;
+}
+
+/** One contact value: a real link when it has somewhere to go, so the PDF is clickable. */
+export function ContactValue({ row, className = "contact-val" }: { row: { text: string; href?: string }; className?: string }) {
+  if (!row.href) return <span className={className}>{row.text}</span>;
+  return (
+    <a className={`${className} contact-link`} href={row.href} target="_blank" rel="noopener noreferrer">
+      {row.text}
+    </a>
+  );
+}
+
+/** Contacts on one line with a separator ("a | b | c"), each value linked. */
+export function JoinedContacts({ rows, sep }: { rows: { text: string; href?: string }[]; sep: string }) {
+  return (
+    <>
+      {rows.map((row, index) => (
+        <span key={`${row.text}-${index}`}>
+          {index > 0 ? sep : null}
+          <ContactValue row={row} className="contact-join" />
+        </span>
+      ))}
+    </>
+  );
 }
 
 export function IconContacts({
@@ -98,7 +125,7 @@ export function IconContacts({
       {rows.map((row, index) => (
         <div className="ats-contact" key={`${row.kind}-${index}`}>
           <MetaIcon kind={row.kind} />
-          <span className="contact-val">{row.text}</span>
+          <ContactValue row={row} />
         </div>
       ))}
     </div>
@@ -302,12 +329,12 @@ export function bannerPieces(data: ResumeData, hideContact: boolean) {
 
 /** Classic ATS — centred serif, pipes, date columns. */
 export function formalPieces(data: ResumeData, hideContact: boolean) {
-  const contacts = contactRows(data.personal, hideContact).map((row) => row.text);
+  const contacts = contactRows(data.personal, hideContact);
   const pieces: ReactNode[] = [
     <Block key="head" section="details">
       <header className="formal-head">
         <div className="formal-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
-        {contacts.length ? <p className="formal-contact">{contacts.join(" | ")}</p> : null}
+        {contacts.length ? <p className="formal-contact"><JoinedContacts rows={contacts} sep=" | " /></p> : null}
       </header>
     </Block>,
   ];
@@ -924,13 +951,13 @@ export function CobaltChrome({ data, hideContact }: { data: ResumeData; hideCont
 
 /** Natalie — grey section bars, single column. */
 export function studioPieces(data: ResumeData, hideContact: boolean) {
-  const contacts = contactRows(data.personal, hideContact).map((row) => row.text);
+  const contacts = contactRows(data.personal, hideContact);
   const pieces: ReactNode[] = [
     <Block key="head" section="details">
       <header className="studio-head">
         <div className="studio-name">{data.personal.fullName ? <RichLine text={data.personal.fullName} /> : "Your name"}</div>
         <p className="studio-role">{data.personal.title ? <RichLine text={data.personal.title} /> : "Your title"}</p>
-        {contacts.length ? <p className="studio-contact">{contacts.join("  |  ")}</p> : null}
+        {contacts.length ? <p className="studio-contact"><JoinedContacts rows={contacts} sep="  |  " /></p> : null}
       </header>
     </Block>,
   ];
