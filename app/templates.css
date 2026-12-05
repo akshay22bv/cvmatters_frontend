@@ -1394,11 +1394,11 @@
   height: 12px;
 }
 
+/* Long emails, addresses and links wrap inside their column — never clipped or past the page edge. */
 .ats-contact .contact-val {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 /* Stacked contacts: shared icon column so profile / web links line up */
@@ -1513,7 +1513,7 @@
   align-items: stretch;
   gap: 3px;
   min-width: 0;
-  max-width: 156px;
+  max-width: 200px;
   color: #333;
   text-align: right;
 }
@@ -1753,9 +1753,7 @@
   margin: 6px 0 0;
   color: #333;
   font-size: calc(12px * var(--type, 1));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .formal-section {
@@ -2904,7 +2902,7 @@
   align-items: stretch;
   gap: 4px;
   justify-self: end;
-  width: min(168px, 100%);
+  width: min(200px, 100%);
   min-width: 132px;
   color: #1c1c1c;
 }
