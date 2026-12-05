@@ -174,9 +174,9 @@ function followupsFor(lastUserPrompt: string) {
 
 const UNDO_PROMPT = /^\s*(?:please\s+)?(?:undo|revert|rever|roll\s*back|go\s+back)\b(?:\s+(?:the|that|this|my|last|your|all|changes?|change|edit|edits|in|on|to|cv|resume|it|please)\b)*[\s.!]*$/i;
 
-const THINKING_STEPS = ["Reading your CV", "Working on your request", "Updating your CV", "Almost done"];
+const THINKING_STEPS = ["Thinking", "Reading your CV", "Making the changes", "Almost done"];
 
-/** Shown in the thread while the AI request is in flight: spinning ring on the avatar, typing dots, and a step label. */
+/** Shown in the thread while the AI request is in flight: the AI mark animates and a shimmering status label steps on. */
 function AiThinking() {
   const [step, setStep] = useState(0);
   useEffect(() => {
@@ -189,13 +189,8 @@ function AiThinking() {
         <IconAiDots size={14} />
       </span>
       <div className="ai-msg-body">
-        <p>
-          {THINKING_STEPS[step]}
-          <span className="ai-typing" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+        <p className="ai-shimmer" key={step}>
+          {THINKING_STEPS[step]}…
         </p>
       </div>
     </div>
