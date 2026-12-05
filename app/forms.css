@@ -1989,24 +1989,6 @@ input:focus, textarea:focus {
 
 .btn-cta svg { margin-right: 8px; }
 
-/* --------------------------------------------------------- share row ---- */
-
-.share-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: var(--field);
-  cursor: pointer;
-  transition: background 0.18s var(--ease);
-}
-
-.share-box:hover { background: var(--field-hover); }
-.share-copy { display: grid; gap: 1px; }
-.share-copy strong { font-size: 13.5px; font-weight: 640; }
-.share-copy small { color: var(--muted); font-size: 12px; }
 
 /* the editor scroll area holds cards now, so it needs its own breathing room */
 .drawer .editor-scroll { padding: 14px 18px 18px; }
@@ -5163,12 +5145,7 @@ button.finish-check-grip:active {
   .finish-panel { width: 100%; }
 }
 
-/* ---------------------------------------------------- sharing switches -- */
 
-.share-stack { display: grid; gap: 8px; }
-
-.share-box.is-off { opacity: 0.5; }
-.share-box.is-off .switch { cursor: default; }
 
 /* -------------------------------------------- a tighter reference list -- */
 
