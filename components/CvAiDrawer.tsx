@@ -172,6 +172,36 @@ function followupsFor(lastUserPrompt: string) {
   ];
 }
 
+const UNDO_PROMPT = /^\s*(?:please\s+)?(?:undo|revert|rever|roll\s*back|go\s+back)\b(?:\s+(?:the|that|this|my|last|your|all|changes?|change|edit|edits|in|on|to|cv|resume|it|please)\b)*[\s.!]*$/i;
+
+const THINKING_STEPS = ["Reading your CV", "Working on your request", "Updating your CV", "Almost done"];
+
+/** Shown in the thread while the AI request is in flight: spinning ring on the avatar, typing dots, and a step label. */
+function AiThinking() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setStep((n) => Math.min(n + 1, THINKING_STEPS.length - 1)), 2200);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <div className="ai-msg is-assistant is-thinking" role="status" aria-live="polite">
+      <span className="ai-msg-avatar is-loading" aria-hidden="true">
+        <IconAiDots size={14} />
+      </span>
+      <div className="ai-msg-body">
+        <p>
+          {THINKING_STEPS[step]}
+          <span className="ai-typing" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function CvAiDrawer({
   open,
   onClose,
@@ -235,6 +265,22 @@ export function CvAiDrawer({
     setMessages((list) => [...list, userMsg]);
     setShowRecs(false);
     setQuery("");
+
+    // "Undo" / "revert my changes" is handled here: the server can't see earlier versions, but this thread can.
+    if (UNDO_PROMPT.test(prompt)) {
+      const last = [...messages].reverse().find((m) => m.undoSnapshot && !m.undone);
+      if (last?.undoSnapshot) onApply(last.undoSnapshot);
+      setMessages((list) => [
+        ...list.map((m) => (last && m.id === last.id ? { ...m, undone: true } : m)),
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: last ? "Reverted my last change to your CV." : "There's no AI change to undo yet.",
+        },
+      ]);
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -364,16 +410,7 @@ export function CvAiDrawer({
                 </div>
               ))}
 
-              {busy && (
-                <div className="ai-msg is-assistant is-thinking">
-                  <span className="ai-msg-avatar" aria-hidden="true">
-                    <IconAiDots size={14} />
-                  </span>
-                  <div className="ai-msg-body">
-                    <p>Updating your CV…</p>
-                  </div>
-                </div>
-              )}
+              {busy && <AiThinking />}
 
               {!busy && (
                 <div className="ai-followups" aria-label="Quick follow-ups">

@@ -158,8 +158,9 @@
 .flow-li.plaza-pad,
 .paper.plaza > .flow-block > .flow-li { padding: 0 40px; box-sizing: border-box; }
 
+/* Skyline: the page itself carries the side margin (--resume-pad-x); inner blocks add none. */
 .flow-li.skyline-pad,
-.paper.skyline > .flow-block > .flow-li { padding: 0 38px; box-sizing: border-box; }
+.paper.skyline > .flow-block > .flow-li { padding: 0; box-sizing: border-box; }
 
 .paper.harbor > .flow-block > .flow-li,
 .flow-li.harbor-pad { padding: 0 36px 0 118px; box-sizing: border-box; }
@@ -2963,13 +2964,13 @@
 /* --- Skyline (SME / centred bars) --- */
 
 .paper.skyline {
-  padding: 0 0 32px;
+  padding: var(--resume-pad-y) var(--resume-pad-x);
   background: #fff;
   color: #1a1a1a;
 }
 
 .skyline-head {
-  padding: 22px 38px 18px;
+  padding: 0 0 18px;
   text-align: center;
 }
 
@@ -2980,7 +2981,7 @@
 }
 
 .skyline-name {
-  margin: 14px 0 4px;
+  margin: 0 0 4px;
   color: #336699;
   font-size: calc(28px * var(--type, 1));
   font-weight: 780;
@@ -3002,7 +3003,7 @@
 
 .skyline-section {
   margin-top: calc(var(--resume-main-section-gap) * var(--space, 1));
-  padding: 0 38px;
+  padding: 0;
 }
 
 .skyline-label {
@@ -3031,7 +3032,7 @@
 
 /* Paginated roles sit outside the first job's .skyline-section — match section inset. */
 .paper.skyline > .flow-block > .skyline-job {
-  padding: 0 38px;
+  padding: 0;
   box-sizing: border-box;
 }
 

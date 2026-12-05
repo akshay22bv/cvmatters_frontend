@@ -2056,12 +2056,16 @@
   padding: 12px 18px 22px 14px;
 }
 
+.board-tile-paper .paper.skyline {
+  padding: 16px 28px 22px;
+}
+
 .board-tile-paper .paper.skyline .skyline-head {
-  padding: 16px 28px 14px;
+  padding: 0 0 14px;
 }
 
 .board-tile-paper .paper.skyline .skyline-section {
-  padding: 0 28px;
+  padding: 0;
 }
 
 .board-tile-paper .paper.beacon {
