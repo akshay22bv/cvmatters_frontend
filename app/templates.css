@@ -2001,10 +2001,8 @@
 }
 
 .cab-head {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) 250px;
-  align-items: stretch;
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .cab-id {
@@ -2037,11 +2035,14 @@
   font-size: calc(13px * var(--type, 1));
 }
 
+.cab-side-contacts {
+  margin: 0 -18px;
+  padding: 10px 18px 4px;
+}
+
 .cab-contacts {
   justify-content: center;
-  gap: 6px;
-  padding: 16px 18px;
-  background: #f0f2f5;
+  gap: 4px;
   color: #3d4654;
 }
 
@@ -2056,9 +2057,10 @@
   padding: 14px 28px 32px;
 }
 
+/* Page 1: the side rail starts beside the name (contacts on top); later pages: row 1. */
 .cab-side {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 2 / 4;
   padding: 8px 18px 32px;
   background: #f0f2f5;
 }
@@ -3452,6 +3454,60 @@
 }
 
 .paper.has-accent.beacon .beacon-rule { background: var(--theme); }
+
+/* Many contact lines (5+): two or three across instead of one tall stack, so a
+   header stays about as tall as the name block next to it. */
+.mint-contacts.is-many,
+.plaza-contacts.is-many,
+.canvas-contacts.is-many {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  /* A fixed width (not a percentage), so long emails wrap here instead of
+     widening the header column and squeezing the name. */
+  width: 400px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.canvas-contacts.is-many {
+  width: 380px;
+}
+
+.mint-contacts.is-many .ats-contact,
+.plaza-contacts.is-many .ats-contact,
+.canvas-contacts.is-many .ats-contact {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: center;
+  justify-items: start;
+  width: 100%;
+  text-align: left;
+}
+
+.mint-contacts.is-many .ats-contact .contact-val,
+.plaza-contacts.is-many .ats-contact .contact-val {
+  justify-self: start;
+  text-align: left;
+}
+
+.banner-contacts.is-many,
+.apex-contacts.is-many {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 18px;
+}
+
+.banner-contacts.is-many .contact-val {
+  max-width: none;
+}
+
+.apex-contacts.is-many {
+  width: 560px;
+  max-width: 100%;
+}
 
 /* AI alignment overrides */
 .paper.is-align-center header,

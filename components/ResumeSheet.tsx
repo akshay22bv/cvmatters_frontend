@@ -905,7 +905,7 @@ const PAGE_H = 1123;
 /** Main column on page 1 is shorter when a fixed header sits above the measured main flow. */
 const ATS_CHROME_RESERVE: Partial<Record<TemplateId, number>> = {
   apex: 152,
-  cabinet: 168,
+  cabinet: 124,
   manor: 148,
   canvas: 138,
   vault: 140,

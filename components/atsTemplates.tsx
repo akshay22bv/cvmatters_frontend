@@ -92,8 +92,9 @@ export function IconContacts({
 }) {
   const rows = contactRows(personal, hideContact);
   if (!rows.length) return null;
+  // Five or more lines: header layouts set these two or three across (see templates.css).
   return (
-    <div className={className}>
+    <div className={rows.length >= 5 ? `${className} is-many` : className}>
       {rows.map((row, index) => (
         <div className="ats-contact" key={`${row.kind}-${index}`}>
           <MetaIcon kind={row.kind} />
@@ -501,7 +502,7 @@ export function cabinetMainPieces(data: ResumeData) {
   return pieces;
 }
 
-export function CabinetHead({ data, hideContact }: { data: ResumeData; hideContact?: boolean }) {
+export function CabinetHead({ data }: { data: ResumeData }) {
   return (
     <>
       <div className="cab-bar" aria-hidden="true" />
@@ -513,16 +514,22 @@ export function CabinetHead({ data, hideContact }: { data: ResumeData; hideConta
             <p className="cab-role">{data.personal.title ? <RichLine text={data.personal.title} /> : "Your title"}</p>
           </div>
         </div>
-        <IconContacts personal={data.personal} hideContact={hideContact} className="cab-contacts" />
       </header>
     </>
   );
 }
 
-export function CabinetSide({ data }: { data: ResumeData }) {
+/** Page-1 sidebar: contacts sit at its top, so the name block beside them only takes its own height. */
+export function CabinetSide({ data, hideContact }: { data: ResumeData; hideContact?: boolean }) {
   const skills = skillList(data.skills);
+  const contacts = contactRows(data.personal, hideContact).length;
   return (
     <aside className="cab-side">
+      {contacts ? (
+        <div className="cab-side-contacts" data-section="details">
+          <IconContacts personal={data.personal} hideContact={hideContact} className="cab-contacts" />
+        </div>
+      ) : null}
       {sectionOnCv(data, "skills") ? (
         <div data-section="skills">
           <ResumeSectionLabel className="cab-label">Skills</ResumeSectionLabel>
@@ -541,8 +548,8 @@ export function CabinetSide({ data }: { data: ResumeData }) {
 export function CabinetChrome({ data, hideContact }: { data: ResumeData; hideContact?: boolean }) {
   return (
     <>
-      <CabinetHead data={data} hideContact={hideContact} />
-      <CabinetSide data={data} />
+      <CabinetHead data={data} />
+      <CabinetSide data={data} hideContact={hideContact} />
     </>
   );
 }
