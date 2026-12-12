@@ -8,7 +8,10 @@ function apiOrigin() {
   return (process.env.BACKEND_ORIGIN || "http://127.0.0.1:4000").replace(/\/$/, "");
 }
 
-/** Visitor PDF on shared profiles; owners need a subscription when signed in. */
+/**
+ * Visitor PDF on shared profiles. Only offered when the CV's owner has bought a
+ * plan at least once; owners themselves need a live subscription.
+ */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
@@ -27,8 +30,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return Response.json({ error: "That resume isn't shared." }, { status: 404 });
     }
 
+    const publicRecord = (await publicRes.clone().json()) as { isMine?: boolean; downloadable?: boolean };
+    if (!publicRecord.isMine && !publicRecord.downloadable) {
+      return Response.json(
+        { error: "Downloads aren't available for this CV.", code: "not_downloadable" },
+        { status: 403 },
+      );
+    }
+
     if (auth) {
-      const publicRecord = (await publicRes.clone().json()) as { isMine?: boolean };
       const meRes = await fetch(`${origin}/api/auth/me`, {
         headers: { Authorization: auth },
         cache: "no-store",

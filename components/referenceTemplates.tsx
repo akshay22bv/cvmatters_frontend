@@ -265,7 +265,7 @@ export function AtlasSide({ data, hideContact }: { data: ResumeData; hideContact
           <div className="atlas-detail-grid">
             {rows.map((row, index) => (
               <div key={`${row.kind}-${index}`}>
-                <span className="atlas-detail-k"><RichLine text={row.kind === "pin" ? "Address" : row.kind === "phone" ? "Phone" : row.kind === "mail" ? "Email" : row.kind} /></span>
+                <span className="atlas-detail-k"><RichLine text={row.kind === "pin" ? "Address" : row.kind === "phone" ? "Phone" : row.kind === "mail" ? "Email" : row.kind === "dob" ? "Date of birth" : row.kind === "flag" ? "Nationality" : row.kind === "star" ? "Other" : row.kind} /></span>
                 <span className="atlas-detail-v">{row.href ? <ContactValue row={row} className="atlas-detail-link" /> : <RichLine text={row.text} />}</span>
               </div>
             ))}

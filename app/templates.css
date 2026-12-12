@@ -3410,7 +3410,8 @@
 
 .beacon-row {
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
+  /* Grows with the text size so long labels (CERTIFICATIONS) stay inside their column. */
+  grid-template-columns: calc(164px * var(--type, 1)) minmax(0, 1fr);
   gap: 12px 20px;
   margin-bottom: calc(14px * var(--space, 1));
   align-items: start;
@@ -3418,9 +3419,9 @@
 
 .beacon-label {
   margin: 0;
-  font-size: calc(12px * var(--type, 1));
+  font-size: calc(11.5px * var(--type, 1));
   font-weight: 780;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.025em;
 }
 
 .beacon-label-spacer { display: block; }
@@ -3908,4 +3909,65 @@
 
 .paper.split.navy.is-page-continued .split-main {
   padding: var(--resume-pad-y) var(--resume-pad-x) var(--resume-pad-y) 26px !important;
+}
+
+/* ── Contact rows: line up with the first line, keep words whole ──
+   Each icon sits on the first line of its value (not the middle of a two-line
+   cell), and cells in a row start at the same top. */
+.ats-contact,
+.apex-contacts .ats-contact,
+.banner-contacts .ats-contact,
+.cab-contacts .ats-contact,
+.canvas-contacts .ats-contact,
+.cobalt-contacts .ats-contact,
+.manor-contacts .ats-contact,
+.vault-contacts .ats-contact,
+.plaza-contacts .ats-contact,
+.mint-contacts .ats-contact,
+.mint-contacts.is-many .ats-contact,
+.plaza-contacts.is-many .ats-contact,
+.canvas-contacts.is-many .ats-contact {
+  align-items: start;
+}
+.ats-contact > svg {
+  margin-top: calc((1.35em - 12px) / 2);
+}
+
+/* Many lines across: columns take the width their text needs, so an email stays
+   on one line and only text with spaces (an address) wraps, at a space. */
+.mint-contacts.is-many,
+.plaza-contacts.is-many,
+.canvas-contacts.is-many,
+.banner-contacts.is-many,
+.apex-contacts.is-many {
+  align-items: start;
+  justify-content: start;
+}
+.mint-contacts.is-many,
+.plaza-contacts.is-many,
+.canvas-contacts.is-many {
+  grid-template-columns: repeat(2, auto);
+}
+.banner-contacts.is-many,
+.apex-contacts.is-many {
+  grid-template-columns: repeat(3, auto);
+}
+.mint-contacts.is-many .contact-val,
+.plaza-contacts.is-many .contact-val,
+.canvas-contacts.is-many .contact-val,
+.banner-contacts.is-many .contact-val,
+.apex-contacts.is-many .contact-val {
+  overflow-wrap: break-word;
+}
+.mint-contacts.is-many .ats-contact,
+.plaza-contacts.is-many .ats-contact,
+.canvas-contacts.is-many .ats-contact,
+.banner-contacts.is-many .ats-contact,
+.apex-contacts.is-many .ats-contact {
+  grid-template-columns: 12px auto;
+}
+/* Profile keeps its photo on the right, so three columns would squeeze links and emails. */
+.apex-contacts.is-many {
+  grid-template-columns: repeat(2, auto);
+  gap: 4px 28px;
 }

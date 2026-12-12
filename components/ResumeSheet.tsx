@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { isValidElement, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import {
   ApexChrome,
   apexMainPieces,
@@ -20,7 +20,11 @@ import {
   plazaPieces,
   studioPieces,
   VaultChrome,
+  VaultSide,
   vaultMainPieces,
+  ApexSide,
+  CabinetSide,
+  CanvasSide,
   COBALT_SIDEBAR_EXTRA_SKIP,
   THUMB_SIDEBAR_EXTRA_SKIP,
   VAULT_SIDEBAR_EXTRA_SKIP,
@@ -29,18 +33,19 @@ import {
 } from "./atsTemplates";
 import {
   AtlasChrome,
+  AtlasSide,
   atlasMainPieces,
   beaconPieces,
   harborPieces,
   skylinePieces,
 } from "./referenceTemplates";
 import { FormattedText, RichLine } from "./Formatted";
-import { Monogram } from "./Monogram";
+import { Monogram, PhotoPrefs } from "./Monogram";
 import { ResumeDecorProvider, ResumeSectionLabel } from "./ResumeSectionLabel";
 import { plainRange } from "@/lib/content";
 import { contactHref } from "@/lib/contactLinks";
 import { orderPieces, pageData, resolveSectionOrder, sectionOnCv, sectionsOmittedFromPage, skillTags } from "@/lib/sectionOrder";
-import { fontClass, paperStyle, readTemplateId, type PanelId, type ResumeData, type StepId, type TemplateId } from "@/lib/types";
+import { fontClass, headerShows, paperStyle, readTemplateId, type PanelId, type ResumeData, type StepId, type TemplateId } from "@/lib/types";
 
 /** Horizontal inset for split job bullets when the template body uses section padding, not paper padding. */
 function experienceBulletPad(templateId: TemplateId) {
@@ -71,7 +76,29 @@ function linkLabel(value: string) {
   return value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
 }
 
-function ContactIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio" }) {
+function ContactIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio" | "dob" | "flag" | "star" }) {
+  if (kind === "dob") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M2.2 6.6h11.6M5.4 1.8v2.6M10.6 1.8v2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "flag") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.4 14.2V2.4M3.4 2.9h8.7l-1.8 3 1.8 3H3.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === "star") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m8 2 1.8 3.8 4.1.5-3 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1-3-2.9 4.1-.5L8 2Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      </svg>
+    );
+  }
   if (kind === "phone") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -135,7 +162,7 @@ function ContactLines({
   plain?: boolean;
 }) {
   const place = [personal.location, personal.pincode].filter(Boolean).join(" ");
-  const rows: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio"; text: string; href?: string }[] = [];
+  const rows: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "portfolio" | "dob" | "flag" | "star"; text: string; href?: string }[] = [];
   if (place) rows.push({ kind: "pin", text: place });
   if (!hideContact && personal.phone) rows.push({ kind: "phone", text: personal.phone, href: contactHref("phone", personal.phone) });
   if (!hideContact && personal.email) rows.push({ kind: "mail", text: personal.email, href: contactHref("mail", personal.email) });
@@ -143,6 +170,9 @@ function ContactLines({
   if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github), href: contactHref("github", personal.github) });
   if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website), href: contactHref("web", personal.website) });
   if (personal.portfolio) rows.push({ kind: "portfolio", text: linkLabel(personal.portfolio), href: contactHref("portfolio", personal.portfolio) });
+  if (personal.dob) rows.push({ kind: "dob", text: personal.dob });
+  if (personal.nationality) rows.push({ kind: "flag", text: personal.nationality });
+  if (personal.extra) rows.push({ kind: "star", text: personal.extra });
   if (plain) {
     return <p className="contact-plain"><JoinedContacts rows={rows} sep="  ·  " /></p>;
   }
@@ -652,7 +682,7 @@ function extraPieces(data: ResumeData, kind: ExtraKind, skip?: RegExp) {
   const look = EXTRA_LOOK[kind];
   return (data.extras || [])
     .filter((extra) => extra.title.trim() && extra.items.some((item) => item.trim()))
-    .filter((extra) => !(skip && skip.test(extra.title)))
+    .filter((extra) => !(skip && skip.test(extra.title)) || Boolean(data.mainExtraIds?.includes(extra.id)))
     .filter((extra) => !data.sideExtraIds?.includes(extra.id))
     .map((extra) => {
       const filled = extra.items.filter((item) => item.trim());
@@ -803,6 +833,18 @@ function Frame({
 }) {
   const number = total > 1 ? <span className="page-no">{pageIndex + 1} / {total}</span> : null;
   const continued = pageIndex > 0;
+  // A sidebar taller than page one: page one keeps its first `spill` blocks, page two's sidebar shows the rest.
+  const scope = useId();
+  const spill = isAtsSplit(templateId) ? data.sideSpill || 0 : 0;
+  const sideClass = SIDE_COLUMN[templateId];
+  const spillCss =
+    spill && sideClass && pageIndex <= 1
+      ? pageIndex === 0
+        ? `[data-rv="${scope}"] .${sideClass} > :nth-child(n+${spill + 1}) { display: none !important; }`
+        : `[data-rv="${scope}"] .${sideClass} > :nth-child(-n+${spill}) { display: none !important; }`
+      : "";
+  const spillStyle = spillCss ? <style>{spillCss}</style> : null;
+  const sideOr = (className: string, node: ReactNode) => (spill && pageIndex === 1 ? node : continuedAside(className));
   const continuedLayout =
     continued && (isAtsSplit(templateId) || isSidebar(templateId) || isRightbar(templateId));
   const classes = `paper ${
@@ -820,24 +862,27 @@ function Frame({
   const tint = paperStyle(data) as CSSProperties;
   if (templateId === "apex") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("apex-side") : <ApexChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("apex-side", <ApexSide data={data} />) : <ApexChrome data={data} hideContact={hideContact} />}
         <div className="apex-main">{children}{number}</div>
       </article>
     );
   }
   if (templateId === "cabinet") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("cab-side") : <CabinetChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("cab-side", <CabinetSide data={data} hideContact={hideContact} />) : <CabinetChrome data={data} hideContact={hideContact} />}
         <div className="cab-main">{children}{number}</div>
       </article>
     );
   }
   if (templateId === "manor") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("manor-side") : <ManorSide data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("manor-side", <ManorSide data={data} hideContact={hideContact} />) : <ManorSide data={data} hideContact={hideContact} />}
         {continued ? null : <ManorHead data={data} />}
         <div className="manor-main">{children}{number}</div>
       </article>
@@ -845,32 +890,36 @@ function Frame({
   }
   if (templateId === "canvas") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("canvas-side") : <CanvasChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("canvas-side", <CanvasSide data={data} />) : <CanvasChrome data={data} hideContact={hideContact} />}
         <div className="canvas-main">{children}{number}</div>
       </article>
     );
   }
   if (templateId === "cobalt") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("cobalt-side") : <CobaltChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("cobalt-side", <CobaltChrome data={data} hideContact={hideContact} />) : <CobaltChrome data={data} hideContact={hideContact} />}
         <div className="cobalt-main">{children}{number}</div>
       </article>
     );
   }
   if (templateId === "vault") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("vault-side") : <VaultChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("vault-side", <VaultSide data={data} hideContact={hideContact} />) : <VaultChrome data={data} hideContact={hideContact} />}
         <div className="vault-main">{children}{number}</div>
       </article>
     );
   }
   if (templateId === "atlas") {
     return (
-      <article ref={paperRef} className={classes} style={tint}>
-        {continued ? continuedAside("atlas-side") : <AtlasChrome data={data} hideContact={hideContact} />}
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
+        {spillStyle}
+        {continued ? sideOr("atlas-side", <AtlasSide data={data} hideContact={hideContact} />) : <AtlasChrome data={data} hideContact={hideContact} />}
         <div className="atlas-main">{children}{number}</div>
       </article>
     );
@@ -888,7 +937,7 @@ function Frame({
     );
     const main = <div className="split-main">{children}{number}</div>;
     return (
-      <article ref={paperRef} className={classes} style={tint}>
+      <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
         {templateId === "quote" && <span className="quote-mark" aria-hidden="true">“</span>}
         {isRightbar(templateId) && pageIndex === 0 && <QuartzBanner data={data} hideContact={hideContact} />}
         {isRightbar(templateId) ? <>{main}{side}</> : <>{side}{main}</>}
@@ -896,7 +945,7 @@ function Frame({
     );
   }
   return (
-    <article ref={paperRef} className={classes} style={tint}>
+    <article ref={paperRef} className={classes} style={tint} data-rv={scope}>
       {children}
       {number}
     </article>
@@ -922,7 +971,13 @@ function sumHeights(heights: number[], indexes: number[]) {
   return indexes.reduce((total, index) => total + (heights[index] || 0), 0);
 }
 
-function fillPages(heights: number[], pages: number[][], softLimit: number, hardLimit: number) {
+/**
+ * Later pages open with their own top padding (and the first block's top margin)
+ * where page one's measure had none, so they hold a little less than page one.
+ */
+const CONTINUED_RESERVE = 48;
+
+function fillPages(heights: number[], pages: number[][], softLimit: number, hardLimit: number, reserve = CONTINUED_RESERVE) {
   for (let page = 0; page < pages.length - 1; ) {
     const current = pages[page];
     const next = pages[page + 1];
@@ -932,7 +987,7 @@ function fillPages(heights: number[], pages: number[][], softLimit: number, hard
     }
     const trial = [...current, next[0]];
     const trialSum = sumHeights(heights, trial);
-    const cap = page === 0 ? hardLimit : Math.max(600, hardLimit - 24);
+    const cap = page === 0 ? hardLimit : Math.max(600, hardLimit - reserve);
     if (trialSum <= softLimit && trialSum <= cap) {
       current.push(next.shift()!);
       if (!next.length) pages.splice(page + 1, 1);
@@ -943,7 +998,7 @@ function fillPages(heights: number[], pages: number[][], softLimit: number, hard
   return pages;
 }
 
-function pack(heights: number[], hardLimit: number, softLimit: number) {
+function pack(heights: number[], hardLimit: number, softLimit: number, reserve = CONTINUED_RESERVE) {
   const pages: number[][] = [];
   let current: number[] = [];
   let used = 0;
@@ -953,14 +1008,14 @@ function pack(heights: number[], hardLimit: number, softLimit: number) {
       pages.push(current);
       current = [];
       used = 0;
-      limit = Math.max(600, hardLimit - 24);
+      limit = Math.max(600, hardLimit - reserve);
     }
     current.push(index);
     used += height;
   });
   if (current.length || !pages.length) pages.push(current);
 
-  fillPages(heights, pages, softLimit, hardLimit);
+  fillPages(heights, pages, softLimit, hardLimit, reserve);
 
   // A lone certification / short block on the last page looks broken. Pull a
   // few blocks from the previous page so the final sheet has real content.
@@ -1010,7 +1065,7 @@ function paginationFlowRoot(root: HTMLElement, templateId?: TemplateId) {
   return root;
 }
 
-function pagesFrom(root: HTMLElement, tight = false, templateId?: TemplateId) {
+function pagesFrom(root: HTMLElement, tight = false, templateId?: TemplateId, reserve = CONTINUED_RESERVE) {
   const flowRoot = paginationFlowRoot(root, templateId);
   let nodes = [...flowRoot.querySelectorAll(":scope > .flow-block")] as HTMLElement[];
   if (!nodes.length) {
@@ -1040,7 +1095,7 @@ function pagesFrom(root: HTMLElement, tight = false, templateId?: TemplateId) {
   const lead = nodes[0].getBoundingClientRect().top - contentTop;
   if (lead > 6) heights[0] += Math.min(lead, 28);
 
-  return pack(heights, Math.max(500, hardLimit), Math.max(500, softLimit));
+  return pack(heights, Math.max(500, hardLimit), Math.max(500, softLimit), reserve);
 }
 
 /** When off-screen measure understates chrome/height, the visible sheet can clip — split on real layout. */
@@ -1054,12 +1109,15 @@ function splitOnPaperOverflow(paper: HTMLElement, pageIndexes: number[], templat
   const padBottom = parseFloat(style.paddingBottom) || 0;
   const borderBottom = parseFloat(style.borderBottomWidth) || 0;
   const limit = paper.clientHeight - padBottom - borderBottom;
-  const paperTop = paper.getBoundingClientRect().top;
+  const paperBox = paper.getBoundingClientRect();
+  const paperTop = paperBox.top;
+  // The sheet is drawn scaled (zoom, previews): read positions back in page pixels.
+  const k = paperBox.height / (paper.offsetHeight || 1) || 1;
 
   const splitCount = Math.min(nodes.length, pageIndexes.length);
   let splitAt = -1;
   for (let i = 0; i < splitCount; i++) {
-    const bottom = nodes[i]!.getBoundingClientRect().bottom - paperTop;
+    const bottom = (nodes[i]!.getBoundingClientRect().bottom - paperTop) / k;
     if (bottom > limit + 2) {
       splitAt = i;
       break;
@@ -1075,11 +1133,14 @@ function paperContentLimit(paper: HTMLElement, templateId: TemplateId) {
   const padBottom = parseFloat(style.paddingBottom) || 0;
   const borderBottom = parseFloat(style.borderBottomWidth) || 0;
   const limit = paper.clientHeight - padBottom - borderBottom;
-  const paperTop = paper.getBoundingClientRect().top;
+  const paperBox = paper.getBoundingClientRect();
+  const paperTop = paperBox.top;
+  // The sheet is drawn scaled (zoom, previews): read positions back in page pixels.
+  const k = paperBox.height / (paper.offsetHeight || 1) || 1;
   let nodes = [...flowRoot.querySelectorAll(":scope > .flow-block")] as HTMLElement[];
   if (!nodes.length) nodes = [...flowRoot.querySelectorAll(".flow-block")] as HTMLElement[];
   const last = nodes.length ? nodes[nodes.length - 1]! : null;
-  const lastBottom = last ? last.getBoundingClientRect().bottom - paperTop : 0;
+  const lastBottom = last ? (last.getBoundingClientRect().bottom - paperTop) / k : 0;
   return { limit, lastBottom };
 }
 
@@ -1101,6 +1162,7 @@ function refillPagesFromMeasure(
   templateId: TemplateId,
   pages: number[][],
   keys: string[],
+  reserve = CONTINUED_RESERVE,
 ): number[][] {
   const flowRoot = paginationFlowRoot(root, templateId);
   let nodes = [...flowRoot.querySelectorAll(":scope > .flow-block")] as HTMLElement[];
@@ -1129,7 +1191,7 @@ function refillPagesFromMeasure(
   let out = pages.map((page) => [...page]);
   for (let round = 0; round < 24; round++) {
     const before = JSON.stringify(out);
-    out = fillPages(heights, out, softLimit, hardLimit);
+    out = fillPages(heights, out, softLimit, hardLimit, reserve);
     if (JSON.stringify(out) === before) break;
   }
   return stitchExperiencePages(out, keys);
@@ -1212,7 +1274,7 @@ const SIDE_COLUMN: Partial<Record<TemplateId, string>> = {
   atlas: "atlas-side",
 };
 
-type Balance = { data: ResumeData; templateId: TemplateId; ids: string[]; done: boolean };
+type Balance = { data: ResumeData; templateId: TemplateId; ids: string[]; done: boolean; spill?: number; stop?: boolean; mainIds?: string[] };
 
 /**
  * Keeps two-column pages from leaving one column half empty. After layout it
@@ -1228,14 +1290,24 @@ function useColumnBalance(templateId: TemplateId, data: ResumeData, getPaper: ()
   const current: Balance =
     balance.data === data && balance.templateId === templateId ? balance : { data, templateId, ids: [], done: false };
   const ids = current.ids;
+  const spill = current.spill;
+  const mainIds = current.mainIds || [];
   const effective = useMemo(
-    () => (ids.length ? { ...data, sideExtraIds: ids } : data),
+    () =>
+      ids.length || spill || mainIds.length
+        ? {
+            ...data,
+            ...(ids.length ? { sideExtraIds: ids } : {}),
+            ...(spill ? { sideSpill: spill } : {}),
+            ...(mainIds.length ? { mainExtraIds: mainIds } : {}),
+          }
+        : data,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, ids.join("|")],
+    [data, ids.join("|"), spill, mainIds.join("|")],
   );
 
   useLayoutEffect(() => {
-    if (!sideClass || current.done || !sectionOnCv(data, "extras")) return;
+    if (!sideClass || current.done) return;
     let cancelled = false;
     let frame = 0;
     const run = () => {
@@ -1257,9 +1329,36 @@ function useColumnBalance(templateId: TemplateId, data: ResumeData, getPaper: ()
       );
       const mainBottom = blocks.length ? Math.max(...blocks.map((node) => y(node.getBoundingClientRect().bottom))) : y(main.getBoundingClientRect().top);
 
+      // The sidebar is taller than the page. First take back any section the balancer
+      // moved in; if it is still too tall on its own, the blocks that do not fit
+      // continue at the top of page two's sidebar instead of running off the page.
+      const pageLimit = paper.offsetHeight - 28;
+      if (sideBottom > pageLimit + 2) {
+        if (ids.length) {
+          setBalance({ ...current, ids: ids.slice(0, -1), stop: true });
+          return;
+        }
+        // The main column has room: move the lowest sidebar section that fits there.
+        const room = pageLimit - mainBottom;
+        const sideExtras = ([...side.querySelectorAll(':scope > [data-section="extras"][data-focus]')] as HTMLElement[]).reverse();
+        const movable = sideExtras.find((node) => node.offsetHeight + 24 <= room);
+        const moveId = movable?.getAttribute("data-focus");
+        if (moveId && !mainIds.includes(moveId)) {
+          setBalance({ ...current, mainIds: [...mainIds, moveId], stop: true });
+          return;
+        }
+        const kids = [...side.children] as HTMLElement[];
+        const cut = kids.findIndex((node) => node.offsetHeight > 0 && y(node.getBoundingClientRect().bottom) > pageLimit);
+        setBalance({ ...current, spill: Math.max(1, cut), done: true });
+        return;
+      }
       // The last move overfilled the sidebar: undo it and stop.
       if (ids.length && sideBottom > limit + 2) {
         setBalance({ ...current, ids: ids.slice(0, -1), done: true });
+        return;
+      }
+      if (current.stop || !sectionOnCv(data, "extras")) {
+        setBalance({ ...current, done: true });
         return;
       }
       const target = Math.min(limit, mainBottom);
@@ -1299,7 +1398,7 @@ function useColumnBalance(templateId: TemplateId, data: ResumeData, getPaper: ()
       cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sideClass, templateId, data, ids.join("|"), current.done]);
+  }, [sideClass, templateId, data, ids.join("|"), current.done, mainIds.join("|")]);
 
   return effective;
 }
@@ -1313,6 +1412,7 @@ export function ResumeView({
   fitPagesInView = false,
   fitPageHeight = false,
   singlePagePreview = false,
+  pageScale,
 }: {
   templateId: TemplateId;
   data: ResumeData;
@@ -1329,6 +1429,8 @@ export function ResumeView({
   fitPageHeight?: boolean;
   /** Change-design modal: one sheet, all blocks — split layouts avoid bad pagination measure. */
   singlePagePreview?: boolean;
+  /** A fixed page scale (the desktop editor's zoom), so the preview page is exactly as wide as the edited one. */
+  pageScale?: number;
 }) {
   const templateId = readTemplateId(rawId);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1342,6 +1444,10 @@ export function ResumeView({
   const measurePieces = piecesFor(templateId, data, hideContact);
   const measureRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([pieces.map((_, index) => index)]);
+  // Extra room kept free on pages two onward when a painted later page still ran past its
+  // bottom margin (templates differ in how much their continued pages lose at the top).
+  const [reserveState, setReserveState] = useState({ templateId, value: 0 });
+  const extraReserve = reserveState.templateId === templateId ? reserveState.value : 0;
   const [scale, setScale] = useState(0.62);
 
   useLayoutEffect(() => {
@@ -1353,10 +1459,10 @@ export function ResumeView({
     const keys = measurePieces.map((node) => pieceKey(node));
     const measure = () => {
       if (cancelled) return;
-      const raw = pagesFrom(root, false, templateId);
+      const raw = pagesFrom(root, false, templateId, CONTINUED_RESERVE + extraReserve);
       let next = stitchExperiencePages(raw, keys);
       if (!next[0]?.length) next = [all];
-      next = refillPagesFromMeasure(root, templateId, next, keys);
+      next = refillPagesFromMeasure(root, templateId, next, keys, CONTINUED_RESERVE + extraReserve);
       setPages((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     };
     measure();
@@ -1369,16 +1475,21 @@ export function ResumeView({
     return () => {
       cancelled = true;
     };
-  }, [templateId, data, hideContact, measurePieces, singlePagePreview, pieces.length]);
+  }, [templateId, data, hideContact, measurePieces, singlePagePreview, pieces.length, extraReserve]);
 
   const allIndexes = pieces.map((_, index) => index);
-  const resolvedPages = singlePagePreview ? [allIndexes] : pages;
+  // A spilled sidebar needs a page two even when the main column fits on one page ([-1] = no main blocks).
+  const resolvedPages = singlePagePreview ? [allIndexes] : data.sideSpill && pages.length === 1 ? [...pages, [-1]] : pages;
 
   useLayoutEffect(() => {
     const node = stageRef.current;
     if (!node) return;
     const pageCount = resolvedPages.length;
     const measure = () => {
+      if (pageScale) {
+        setScale(pageScale);
+        return;
+      }
       const width = node.clientWidth;
       let height = node.clientHeight;
       if (!width) return;
@@ -1412,7 +1523,7 @@ export function ResumeView({
     const host = fitPageHeight ? node.closest<HTMLElement>(".preview-sheet-body") : null;
     if (host) observer.observe(host);
     return () => observer.disconnect();
-  }, [fitPagesInView, fitPageHeight, resolvedPages.length, singlePagePreview]);
+  }, [fitPagesInView, fitPageHeight, resolvedPages.length, singlePagePreview, pageScale]);
 
   useLayoutEffect(() => {
     if (singlePagePreview) return;
@@ -1426,6 +1537,20 @@ export function ResumeView({
       const paper = stage?.querySelector(".page-slot:first-child .paper");
       if (!(paper instanceof HTMLElement) || !root) return;
 
+      // Later pages have less room than page one. If a painted later page still runs past its
+      // bottom margin, keep that much more free on later pages and measure again.
+      const papers = [...stage!.querySelectorAll<HTMLElement>(":scope > .page-slot .paper")];
+      let over = 0;
+      for (let pi = 1; pi < papers.length; pi++) {
+        const { limit, lastBottom } = paperContentLimit(papers[pi], templateId);
+        if (lastBottom) over = Math.max(over, lastBottom - limit);
+      }
+      if (over > 2) {
+        const base = extraReserve;
+        if (base < 240) setReserveState({ templateId, value: Math.min(240, base + Math.ceil(over) + 6) });
+        return;
+      }
+
       setPages((current) => {
         if (!current[0]?.length) return current;
         const keys = measurePieces.map((node) => pieceKey(node));
@@ -1433,7 +1558,7 @@ export function ResumeView({
         let next = current;
 
         if (paperContentOverflows(paper, templateId)) {
-          next = stitchExperiencePages(pagesFrom(root, true, templateId), keys);
+          next = stitchExperiencePages(pagesFrom(root, true, templateId, CONTINUED_RESERVE + extraReserve), keys);
           if (!next[0]?.length) next = [all];
 
           if (JSON.stringify(next) === JSON.stringify(current)) {
@@ -1471,9 +1596,12 @@ export function ResumeView({
     return () => {
       cancelled = true;
     };
-  }, [singlePagePreview, templateId, measurePieces, pieces, data, hideContact, resolvedPages.length]);
+  }, [singlePagePreview, templateId, measurePieces, pieces, data, hideContact, resolvedPages.length, extraReserve]);
 
   const pageIndexes = (indexes: number[]) => (indexes.length ? indexes : allIndexes);
+  const photoOff = !headerShows(rawData, "photo");
+  const photoShape = rawData.header?.photoShape;
+  const photoPrefs = useMemo(() => ({ off: photoOff, shape: photoShape }), [photoOff, photoShape]);
 
   const sheet = (indexes: number[], pageIndex: number) => (
     <Frame templateId={templateId} data={data} hideContact={hideContact} pageIndex={pageIndex} total={resolvedPages.length}>
@@ -1482,7 +1610,7 @@ export function ResumeView({
   );
 
   return (
-    <>
+    <PhotoPrefs.Provider value={photoPrefs}>
       {singlePagePreview ? null : (
         <div
           className={`measure-col paper is-page-one ${measurePaperClass(templateId)}${isRightbar(templateId) ? " measure-quartz" : ""} ${fontClass(data.fontId)}${data.align ? ` is-align-${data.align}` : ""}${data.bodyAlign ? ` is-body-${data.bodyAlign}` : ""}`}
@@ -1516,7 +1644,7 @@ export function ResumeView({
       <div className="print-root" aria-hidden="true">
         {resolvedPages.map((indexes, index) => <div key={`print-${index}`}>{sheet(indexes, index)}</div>)}
       </div>
-    </>
+    </PhotoPrefs.Provider>
   );
 }
 

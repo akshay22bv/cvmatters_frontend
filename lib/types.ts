@@ -187,7 +187,7 @@ export const FONT_SIZE: Metric = {
 };
 
 /** Global scale — tuned to ~11px body at default 10pt slider (job-board reference). */
-export const TEMPLATE_TYPE_SCALE = 1.02;
+export const TEMPLATE_TYPE_SCALE = 1.08;
 
 /** Space between sections, in points. 10pt is the template's own rhythm. */
 export const SPACING: Metric = {
@@ -321,7 +321,13 @@ export type ResumeData = {
     github: string;
     website: string;
     portfolio: string;
+    /** Optional header extras, shown only when switched on in header settings. */
+    dob?: string;
+    nationality?: string;
+    extra?: string;
   };
+  /** What the header shows (field switches, uppercase name, photo shape). Absent means template defaults. */
+  header?: HeaderPrefs;
   summary: string;
   experience: Experience[];
   education: Education[];
@@ -343,7 +349,68 @@ export type ResumeData = {
    * a two-column template's sidebar so neither column is left half empty.
    */
   sideExtraIds?: string[];
+  /**
+   * Layout only — never saved. When a two-column sidebar is taller than page one,
+   * how many of its blocks stay there; the rest continue in page two's sidebar.
+   */
+  sideSpill?: number;
+  /**
+   * Layout only — never saved. Sidebar sections moved into the main column because
+   * the sidebar was taller than page one while the main column had room.
+   */
+  mainExtraIds?: string[];
 };
+
+export type HeaderField = "title" | "phone" | "link" | "extraLinks" | "email" | "location" | "photo" | "extra" | "dob" | "nationality";
+export type PhotoShape = "circle" | "rounded" | "square";
+export type HeaderPrefs = {
+  show?: Partial<Record<HeaderField, boolean>>;
+  upper?: boolean;
+  photoShape?: PhotoShape;
+};
+
+/** Header switches when nothing is set: everything a CV already had stays on; the new extras start off. */
+export const HEADER_DEFAULTS: Record<HeaderField, boolean> = {
+  title: true,
+  phone: true,
+  link: true,
+  extraLinks: true,
+  email: true,
+  location: true,
+  photo: true,
+  extra: false,
+  dob: false,
+  nationality: false,
+};
+
+export function headerShows(data: { header?: HeaderPrefs }, field: HeaderField) {
+  return data.header?.show?.[field] ?? HEADER_DEFAULTS[field];
+}
+
+/** The page copy of the data with switched-off header fields blanked and the name cased. */
+export function applyHeader<T extends ResumeData>(data: T): T {
+  const p = { ...data.personal };
+  const off = (field: HeaderField) => !headerShows(data, field);
+  if (off("title")) p.title = "";
+  if (off("phone")) p.phone = "";
+  if (off("email")) p.email = "";
+  if (off("location")) {
+    p.location = "";
+    p.pincode = "";
+  }
+  if (off("link")) p.linkedin = "";
+  if (off("extraLinks")) {
+    p.github = "";
+    p.website = "";
+    p.portfolio = "";
+  }
+  if (off("photo")) p.photoUrl = "";
+  if (off("extra")) p.extra = "";
+  if (off("dob")) p.dob = "";
+  if (off("nationality")) p.nationality = "";
+  if (data.header?.upper && p.fullName) p.fullName = p.fullName.toUpperCase();
+  return { ...data, personal: p };
+}
 
 export type ResumeRecord = {
   id: string;
@@ -358,6 +425,8 @@ export type ResumeRecord = {
   /** Only on gallery rows. */
   rating?: RatingSummary;
   isMine?: boolean;
+  /** Public page only: visitors may download the PDF (the owner has bought a plan at least once). */
+  downloadable?: boolean;
 };
 
 export function templateName(id: string) {

@@ -1,4 +1,4 @@
-import type { ResumeData } from "./types";
+import { applyHeader, type ResumeData } from "./types";
 import { isValidElement, type ReactNode } from "react";
 
 /** Body blocks that can move on the page. Header / details stay first. */
@@ -62,7 +62,8 @@ const filled = (value: unknown) => typeof value === "string" && value.trim().len
  * every section left with no content is hidden — no empty headings or
  * "will show here" placeholders on the page. Editor state is not changed.
  */
-export function pageData<T extends ResumeData>(data: T): T {
+export function pageData<T extends ResumeData>(input: T): T {
+  const data = applyHeader(input);
   const experience = (data.experience || []).filter(
     (job) => filled(job.role) || filled(job.company) || (job.bullets || []).some(filled),
   );

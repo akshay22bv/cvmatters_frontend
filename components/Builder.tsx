@@ -21,6 +21,7 @@ import { CvAiDrawer } from "./CvAiDrawer";
 import { CvMobileChrome, CvPreviewFab, CvTopBar, SliceBack, SliceContinue, SliceViewCv } from "./CvChrome";
 import { CV_STEPS, stepIndexOf } from "./SideNav";
 import { TemplateDialog } from "./TemplateDialog";
+import { TemplateStudio } from "./TemplateStudio";
 import { MyWebsiteCard } from "./MyWebsiteCard";
 import { PlaceholderLabels } from "./Field";
 import { useRowSort } from "@/lib/useRowSort";
@@ -105,6 +106,32 @@ export default function Builder() {
   const [aiNote, setAiNote] = useState("");
   const [picked, setPicked] = useState<{ section: PanelId; focusId?: string; tick: number } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  /** From the desktop editor: which page to open at, and its zoom so the preview page is the same width. */
+  const [previewInfo, setPreviewInfo] = useState<{ page: number; zoom: number } | null>(null);
+  const previewBodyRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!previewOpen) {
+      setPreviewInfo(null);
+      return;
+    }
+    const page = previewInfo?.page ?? 0;
+    if (!page) return;
+    const frame = requestAnimationFrame(() => {
+      const slot = previewBodyRef.current?.querySelectorAll<HTMLElement>(".page-slot")[page];
+      slot?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [previewOpen, previewInfo]);
+  useEffect(() => {
+    if (!previewOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setPreviewOpen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [previewOpen]);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [lookIntent, setLookIntent] = useState<"layout" | "look">("layout");
@@ -113,6 +140,9 @@ export default function Builder() {
   const [gate, setGate] = useState<null | "plan">(null);
   const [gateReason, setGateReason] = useState("");
   const mobileNarrow = useMediaQuery("(max-width: 860px)");
+  /** Desktop edits right on the template (inline studio); phones keep the step-by-step forms. */
+  const deskStudio = useMediaQuery("(min-width: 769px)");
+  const phoneEditor = useMediaQuery("(max-width: 768px)");
   const [snapshot, setSnapshot] = useState<Snapshot>({
     id: null,
     templateId: "mint",
@@ -625,6 +655,26 @@ export default function Builder() {
   const beginFromLinkedin = (url: string, name: string, intent: DashIntent, templateId: TemplateId) =>
     begin(intent, templateId, { ...blank, personal: { ...blank.personal, fullName: name, linkedin: url } }, "Starting from your profile…");
 
+  const studioPublish = {
+    resumeId: snapshot.id,
+    ownerKey: owner.current,
+    signedIn: Boolean(account.user),
+    slug: snapshot.slug,
+    isPublic: snapshot.isPublic,
+    beforeSave: flush,
+    onSaved: ({ slug, isPublic }: { slug: string | null; isPublic: boolean }) => {
+      patch({ slug, isPublic });
+      live.current = { ...live.current, slug, isPublic };
+    },
+    onSignIn: () => goToLogin(authReturnPath),
+  };
+  const studioHistory = {
+    canUndo: history.current.past.length > 0,
+    canRedo: history.current.future.length > 0,
+    onUndo: undo,
+    onRedo: redo,
+  };
+
   if (view.kind === "begin") {
     return (
       <div className="app-frame">
@@ -745,7 +795,53 @@ export default function Builder() {
         />
       )}
 
-      {view.kind === "cv" && (
+      {view.kind === "cv" && deskStudio && (
+        <>
+          <TemplateStudio
+            embedded={{
+              saveState,
+              aiOpen,
+              onAskAi: () => setAiOpen((was) => !was),
+              downloading,
+              onDownload: () => requestPdf("download"),
+              onPreview: (info) => {
+                setPreviewInfo(info);
+                setPreviewOpen(true);
+              },
+            }}
+            templateId={snapshot.templateId}
+            data={snapshot.data}
+            previewData={snapshot.data}
+            sample={false}
+            onSample={() => {}}
+            onTemplate={(templateId) => {
+              if (templateId === "formal" && snapshot.data.fontId !== "libre") {
+                patch({ templateId, data: { ...snapshot.data, fontId: "libre" } });
+                return;
+              }
+              patch({ templateId });
+            }}
+            onFont={(fontId) => patch({ data: { ...snapshot.data, fontId } })}
+            onAccent={(accent) => patch({ data: { ...snapshot.data, accent } })}
+            onStyle={(look) => setSnapshot((current) => ({ ...current, data: { ...current.data, ...look } }))}
+            onData={(next) => setSnapshot((current) => ({ ...current, data: next }))}
+            publish={studioPublish}
+            history={studioHistory}
+          />
+          <CvAiDrawer
+            open={aiOpen}
+            onClose={() => setAiOpen(false)}
+            userName={account.user?.name}
+            section="details"
+            templateId={snapshot.templateId}
+            data={snapshot.data}
+            jobDescription={snapshot.jobDescription}
+            onApply={({ templateId, data }) => patch({ templateId, data })}
+          />
+        </>
+      )}
+
+      {view.kind === "cv" && phoneEditor && (
       <div className={`cv-editor-shell cvt-shell${aiOpen ? " is-ai-open" : ""}`}>
         <CvTopBar
           stepIndex={stepIndex}
@@ -1184,14 +1280,15 @@ export default function Builder() {
               </button>
             </div>
           </div>
-          <div className="preview-sheet-body resume-stage-host">
+          <div className="preview-sheet-body resume-stage-host" ref={previewBodyRef}>
             <ResumeView
               templateId={snapshot.templateId}
               data={snapshot.data}
               hideContact={false}
-              fitPageHeight
+              fitPageHeight={!previewInfo}
+              pageScale={previewInfo?.zoom}
               onPick={
-                view.kind === "cv"
+                view.kind === "cv" && !deskStudio
                   ? (section, focusId) => {
                       setPreviewOpen(false);
                       goPanel(section);
@@ -1223,6 +1320,14 @@ export default function Builder() {
         onFont={(fontId) => patch({ data: { ...snapshot.data, fontId } })}
         onAccent={(accent) => patch({ data: { ...snapshot.data, accent } })}
         onStyle={(look) => setSnapshot((current) => ({ ...current, data: { ...current.data, ...look } }))}
+        onData={(next) => setSnapshot((current) => ({ ...current, data: next }))}
+        onEditSection={(section, focusId) => {
+          setTemplatesOpen(false);
+          goPanel(section);
+          setPicked({ section, focusId, tick: Date.now() });
+        }}
+        publish={studioPublish}
+        history={studioHistory}
       />
 
       <PlanDialog

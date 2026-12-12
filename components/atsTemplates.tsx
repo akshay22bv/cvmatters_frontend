@@ -13,7 +13,29 @@ function linkLabel(value: string) {
   return value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
 }
 
-export function MetaIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "calendar" }) {
+export function MetaIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "calendar" | "dob" | "flag" | "star" }) {
+  if (kind === "dob") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M2.2 6.6h11.6M5.4 1.8v2.6M10.6 1.8v2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "flag") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.4 14.2V2.4M3.4 2.9h8.7l-1.8 3 1.8 3H3.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === "star") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m8 2 1.8 3.8 4.1.5-3 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1-3-2.9 4.1-.5L8 2Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      </svg>
+    );
+  }
   if (kind === "phone") {
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -67,7 +89,7 @@ export function MetaIcon({ kind }: { kind: "pin" | "phone" | "mail" | "linkedin"
   );
 }
 
-type ContactKind = "pin" | "phone" | "mail" | "linkedin" | "github" | "web";
+type ContactKind = "pin" | "phone" | "mail" | "linkedin" | "github" | "web" | "dob" | "flag" | "star";
 
 export type ContactRow = { kind: ContactKind; text: string; href?: string };
 
@@ -81,6 +103,9 @@ export function contactRows(personal: ResumeData["personal"], hideContact?: bool
   if (personal.github) rows.push({ kind: "github", text: linkLabel(personal.github), href: contactHref("github", personal.github) });
   if (personal.website) rows.push({ kind: "web", text: linkLabel(personal.website), href: contactHref("web", personal.website) });
   if (personal.portfolio) rows.push({ kind: "web", text: linkLabel(personal.portfolio), href: contactHref("portfolio", personal.portfolio) });
+  if (personal.dob) rows.push({ kind: "dob", text: personal.dob });
+  if (personal.nationality) rows.push({ kind: "flag", text: personal.nationality });
+  if (personal.extra) rows.push({ kind: "star", text: personal.extra });
   return rows;
 }
 
@@ -582,7 +607,9 @@ export function CabinetChrome({ data, hideContact }: { data: ResumeData; hideCon
 }
 
 function findExtra(data: ResumeData, pattern: RegExp) {
-  return (data.extras || []).find((extra) => pattern.test(extra.title) && extra.items.some((item) => item.trim()));
+  return (data.extras || []).find(
+    (extra) => pattern.test(extra.title) && extra.items.some((item) => item.trim()) && !data.mainExtraIds?.includes(extra.id),
+  );
 }
 
 /** Extra blocks often parked in side columns — keep them out of the main flow when rendered there. */

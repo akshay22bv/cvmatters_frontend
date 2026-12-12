@@ -7,6 +7,7 @@ import { FontPicks } from "./FontPicks";
 import { AccentSwatches } from "./LookBar";
 import { ResumeView } from "./ResumeSheet";
 import { IconCheck } from "./icons";
+import { TemplateStudio, type StudioHistory, type StudioPublish } from "./TemplateStudio";
 import {
   TEMPLATE_IMAGE_H,
   TEMPLATE_IMAGE_W,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/templateSeo";
 import { sampleForTemplate } from "@/lib/content";
 import { completeness } from "@/lib/progress";
-import { templateName, type FontId, type ResumeData, type TemplateId } from "@/lib/types";
+import { templateName, type FontId, type PanelId, type ResumeData, type TemplateId } from "@/lib/types";
 
 type Tab = "templates" | "style";
 type Filter = "all" | "one" | "two" | "photo";
@@ -42,6 +43,10 @@ export function TemplateDialog({
   onFont,
   onAccent,
   onStyle,
+  onData,
+  onEditSection,
+  publish,
+  history,
 }: {
   open: boolean;
   intent?: "layout" | "look";
@@ -52,6 +57,14 @@ export function TemplateDialog({
   onFont: (id: FontId) => void;
   onAccent: (hex: string | undefined) => void;
   onStyle: (look: Pick<ResumeData, "typeSize" | "spacing" | "leading">) => void;
+  /** Desktop studio: live edits made on the canvas (header, summary, section order/visibility). */
+  onData?: (next: ResumeData) => void;
+  /** Desktop studio: leave for the editor form of a section clicked on the canvas. */
+  onEditSection?: (section: PanelId, focusId?: string) => void;
+  /** Desktop studio: the Publish button and its dialog. */
+  publish?: StudioPublish;
+  /** Desktop studio: undo / redo in its top bar and ⌘Z. */
+  history?: StudioHistory;
 }) {
   const mobile = useMediaQuery("(max-width: 920px)");
   const [tab, setTab] = useState<Tab>("templates");
@@ -80,17 +93,18 @@ export function TemplateDialog({
 
   useEffect(() => {
     if (!open) return;
+    // The desktop studio peels Esc one layer at a time itself.
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    window.addEventListener("keydown", key);
+    if (mobile) window.addEventListener("keydown", key);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", key);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open, onClose, mobile]);
 
   // Open on the current template, scrolled into view.
   useEffect(() => {
@@ -105,6 +119,27 @@ export function TemplateDialog({
   }, [filter]);
 
   if (!open) return null;
+
+  if (!mobile) {
+    return (
+      <TemplateStudio
+        templateId={templateId}
+        data={data}
+        previewData={previewData}
+        sample={sample}
+        onSample={setSample}
+        onClose={onClose}
+        onTemplate={onTemplate}
+        onFont={onFont}
+        onAccent={onAccent}
+        onStyle={onStyle}
+        onData={onData}
+        onEditSection={onEditSection}
+        publish={publish}
+        history={history}
+      />
+    );
+  }
 
   const counts = Object.fromEntries(FILTERS.map((item) => [item.id, TEMPLATE_SEO.filter(item.test).length])) as Record<Filter, number>;
 

@@ -327,7 +327,7 @@ async function maybeClientFallback(name: string, serverError: unknown, entitled:
   }
 }
 
-/** Free PDF for visitors on a shared public profile (`/:slug`). */
+/** PDF for visitors on a shared public profile (`/:slug`), when its owner has bought a plan. */
 export async function downloadPublicResumePdf(name: string, resumeKey: string) {
   let serverError: unknown = null;
   const path = `/api/resumes/${encodeURIComponent(resumeKey)}/public/pdf`;

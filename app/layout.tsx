@@ -23,6 +23,7 @@ import "./motion.css";
 import "./shell.css";
 import "./forms.css";
 import "./builder-ux.css";
+import "./template-studio.css";
 import "./landing.css";
 
 const googleSans = localFont({

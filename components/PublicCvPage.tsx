@@ -209,17 +209,17 @@ export function PublicCvPage({
         <Link href="/start" className="public-join-cta">
           Create your free CV →
         </Link>
-        {onDownload ? (
+        {onDownload && (record.isMine || record.downloadable) ? (
           <button
             type="button"
             className="public-join-cta public-download-cta"
             aria-label={downloading ? "Building PDF…" : `Download ${name}'s resume as PDF`}
-            title={downloading ? "Building PDF…" : "Free PDF download"}
+            title={downloading ? "Building PDF…" : "Download PDF"}
             disabled={downloading}
             onClick={() => onDownload(name)}
           >
             {downloading ? <span className="public-download-spin" aria-hidden="true" /> : <IconDownload />}
-            <span>{downloading ? "Building PDF…" : "Free download"}</span>
+            <span>{downloading ? "Building PDF…" : "Download PDF"}</span>
           </button>
         ) : null}
       </div>
