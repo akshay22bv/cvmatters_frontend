@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadScreen } from "./LoadScreen";
-import { IconChevronLeft, IconChevronRight, IconCreate, IconDrop, IconLinkedinBrand, IconUpload } from "./icons";
+import { IconChevronLeft, IconChevronRight, IconCreate, IconDrop, IconLinkedinBrand, IconPage, IconUpload } from "./icons";
 import { Reveal } from "./motion";
 import { parseLinkedin } from "@/lib/linkedin";
 import { startPath, type StartIntent, type StartStep } from "@/lib/paths";
@@ -30,6 +30,7 @@ export function StartPage({
   onCreate,
   onUpload,
   onLinkedin,
+  onSample,
 }: {
   intent: StartIntent;
   step: StartStep;
@@ -41,6 +42,8 @@ export function StartPage({
   onCreate: (intent: StartIntent, templateId: TemplateId) => void;
   onUpload: (file: File, intent: StartIntent, templateId: TemplateId) => void;
   onLinkedin: (url: string, name: string, intent: StartIntent, templateId: TemplateId) => void;
+  /** Open a filled-in sample CV to edit, instead of an empty page. */
+  onSample?: (intent: StartIntent, templateId: TemplateId) => void;
 }) {
   const router = useRouter();
   const layout = templateId || "mint";
@@ -70,8 +73,8 @@ export function StartPage({
     }
     if (step === "linkedin") return "A profile link opens a draft with your name on it.";
     return owned
-      ? "This replaces the CV you have now. A blank page, a file you already have, or a LinkedIn profile."
-      : "A blank page, a file you already have, or a LinkedIn profile.";
+      ? "This replaces the CV you have now. A blank page, a file you already have, a LinkedIn profile or a sample CV."
+      : "A blank page, a file you already have, a LinkedIn profile or a sample CV.";
   }, [step, intent, owned]);
 
   return (
@@ -96,7 +99,7 @@ export function StartPage({
               <div className="board-ask-panel">
                 {step === "choose" && (
                   <>
-                    <div className="board-ask-cards">
+                    <div className={onSample ? "board-ask-cards has-four" : "board-ask-cards"}>
                       <Reveal className="board-ask-card-wrap" delay={40} blur={false}>
                         <button type="button" className="board-ask-card" disabled={busy} onClick={() => onCreate(intent, layout)}>
                           <span className="board-ico">
@@ -165,6 +168,22 @@ export function StartPage({
                           </span>
                         </button>
                       </Reveal>
+                      {onSample ? (
+                        <Reveal className="board-ask-card-wrap" delay={190} blur={false}>
+                          <button type="button" className="board-ask-card" disabled={busy} onClick={() => onSample(intent, layout)}>
+                            <span className="board-ico">
+                              <IconPage />
+                            </span>
+                            <span className="board-ask-copy">
+                              <strong>Start from a sample CV</strong>
+                              <span>A finished example in {templateName(layout)}. Replace the text with your own.</span>
+                            </span>
+                            <span className="board-ask-go" aria-hidden="true">
+                              Use sample <IconChevronRight />
+                            </span>
+                          </button>
+                        </Reveal>
+                      ) : null}
                     </div>
                   </>
                 )}

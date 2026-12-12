@@ -22,6 +22,7 @@ import "./templates.css";
 import "./motion.css";
 import "./shell.css";
 import "./forms.css";
+import "./builder-ux.css";
 import "./landing.css";
 
 const googleSans = localFont({
@@ -80,7 +81,6 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   formatDetection: { email: false, telephone: false },
-  alternates: { canonical: "/" },
   // Square icons only — Google Search drops non-1:1 favicons (old logo was 512×341).
   icons: {
     icon: [

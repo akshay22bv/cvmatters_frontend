@@ -340,3 +340,60 @@ export function resumePlainText(data: ResumeData) {
     .join(" ")
     .toLowerCase();
 }
+
+/** Rich-text marks (**bold**, *italic*, ++underline++, ~~strike~~) removed for plain text. */
+function unmark(text: string) {
+  return text.replace(/\*\*|\+\+|~~|\*/g, "").trim();
+}
+
+/**
+ * The CV as readable plain text, section by section, for pasting into job
+ * portals and application forms that ask for text instead of a PDF.
+ */
+export function resumeTextExport(data: ResumeData) {
+  const p = data.personal;
+  const lines: string[] = [];
+  const push = (...values: string[]) => lines.push(...values);
+  const contact = [p.email, p.phone, p.location, p.linkedin, p.github, p.website, p.portfolio]
+    .map((value) => (value || "").trim())
+    .filter(Boolean);
+
+  if (p.fullName.trim()) push(p.fullName.trim().toUpperCase());
+  if (p.title.trim()) push(p.title.trim());
+  if (contact.length) push(contact.join(" | "));
+
+  if (data.summary.trim()) push("", "SUMMARY", unmark(data.summary));
+
+  const jobs = data.experience.filter((job) => job.role.trim() || job.company.trim());
+  if (jobs.length) {
+    push("", "EXPERIENCE");
+    jobs.forEach((job, index) => {
+      if (index) push("");
+      push([job.role, job.company].map((value) => value.trim()).filter(Boolean).join(", "));
+      const meta = [job.location.trim(), plainRange(job)].filter(Boolean).join(" | ");
+      if (meta) push(meta);
+      job.bullets.map(unmark).filter(Boolean).forEach((line) => push(`- ${line}`));
+    });
+  }
+
+  const schools = data.education.filter((item) => item.degree.trim() || item.school.trim());
+  if (schools.length) {
+    push("", "EDUCATION");
+    schools.forEach((item) => {
+      push([item.degree, item.school].map((value) => value.trim()).filter(Boolean).join(", "));
+      const meta = [item.detail.trim(), item.year.trim()].filter(Boolean).join(" | ");
+      if (meta) push(meta);
+    });
+  }
+
+  const skills = [...data.skills.industry, ...data.skills.tools, ...data.skills.other].map((value) => value.trim()).filter(Boolean);
+  if (skills.length) push("", "SKILLS", skills.join(", "));
+
+  (data.extras || []).forEach((extra) => {
+    const items = extra.items.map(unmark).filter(Boolean);
+    if (!extra.title.trim() || !items.length) return;
+    push("", extra.title.trim().toUpperCase(), ...items.map((line) => (extra.bullets ? `- ${line}` : line)));
+  });
+
+  return lines.join("\n").trim();
+}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AboutPage } from "@/components/AboutPage";
 import { ContactPage } from "@/components/ContactPage";
 import { HomeJsonLd } from "@/components/HomeJsonLd";
+import { PublicCvJsonLd } from "@/components/PublicCvJsonLd";
 import { PublicCvShell } from "@/components/PublicCvShell";
 import { metadataForPath } from "@/lib/seo";
 import { pathToView } from "@/lib/paths";
@@ -58,7 +59,13 @@ export default async function AppPage({ params }: PageProps) {
     if (looked.status === "missing") {
       notFound();
     }
-    return <PublicCvShell id={view.id} initialRecord={looked.status === "found" ? looked.record : null} />;
+    const record = looked.status === "found" ? looked.record : null;
+    return (
+      <>
+        <PublicCvJsonLd slug={view.id} data={record?.data} />
+        <PublicCvShell id={view.id} initialRecord={record} />
+      </>
+    );
   }
 
   if (view.kind === "start" || view.kind === "begin") {

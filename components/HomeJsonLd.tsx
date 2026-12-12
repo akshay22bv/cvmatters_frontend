@@ -19,7 +19,7 @@ export const HOME_FAQS = [
   },
   {
     q: "How does the shareable online resume link work?",
-    a: "From your profile, claim a unique username to get a clean link like cvmatters.net/your-name. Edit your resume anytime and the live link updates automatically — no outdated PDF versions.",
+    a: "On the Publish step (or your profile), pick a name to get a clean link like cvmatters.net/your-name. Edit your resume anytime and the live link updates automatically — no outdated PDF versions.",
   },
   {
     q: "Can I upload my existing CV instead of typing from scratch?",

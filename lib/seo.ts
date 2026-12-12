@@ -7,6 +7,12 @@ import {
 } from "./publicResume";
 import { DEFAULT_DESCRIPTION, OG_IMAGE_PATH, SITE_NAME, SITE_TAGLINE, siteUrl } from "./site";
 
+const INDEX: Metadata["robots"] = {
+  index: true,
+  follow: true,
+  googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+};
+
 const NO_INDEX: Metadata["robots"] = {
   index: false,
   follow: false,
@@ -62,7 +68,7 @@ function baseMeta(input: {
     title: { absolute: input.title },
     description: input.description,
     alternates: { canonical: url },
-    robots: input.robots ?? { index: true, follow: true },
+    robots: input.robots ?? INDEX,
     openGraph: openGraph({
       type: input.ogType ?? "website",
       title: input.title,

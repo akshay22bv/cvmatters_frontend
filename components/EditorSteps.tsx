@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CountrySelect, DateFields, Field, SearchSelect, SearchTags, YEARS } from "./Field";
 import { joinPlace, splitPlace, useCountries } from "@/lib/countries";
 import { Monogram } from "./Monogram";
 import { RichEditor } from "./RichEditor";
 import { StepCard } from "./StepCard";
-import { IconArrowDown, IconArrowUp, Pencil, Spark, Trash } from "./icons";
+import { Chevron, IconArrowDown, IconArrowUp, Spark, Trash } from "./icons";
 import { INDUSTRY_SKILLS, OTHER_SKILLS, TOOL_SKILLS } from "@/lib/skills";
 import { flatSkills, SKILL_MAX, skillTags } from "@/lib/sectionOrder";
 import { newId } from "@/lib/id";
@@ -70,191 +70,50 @@ function PlaceFields({
   );
 }
 
-type BulletLine = { id: string; text: string };
-
-function linesFrom(bullets: string[]): BulletLine[] {
-  const source = bullets.length ? bullets : [""];
-  return source.map((text) => ({ id: newId(), text }));
+/** Bullets <-> the description box's markdown ("- line" per bullet). */
+function bulletsToMarkdown(bullets: string[]) {
+  const filled = bullets.filter((line) => line.trim());
+  return filled.map((line) => `- ${line}`).join("\n");
 }
 
-function cleanBullet(text: string) {
-  return text.replace(/^\s*(?:[•\-*–]|\d+[.)])\s+/, "");
+function markdownToBullets(markdown: string) {
+  return markdown
+    .split("\n")
+    .map((line) => line.replace(/^\s*[-•*]\s?/, "").trim())
+    .filter(Boolean);
 }
 
-/** Simple bullet lines — no rich-text toolbar. */
-function BulletList({
+/**
+ * One rich text box for a role's description, like Kickresume: a format strip
+ * on top and every line is a bullet. Keeps the box's own text while typing so
+ * the caret never jumps.
+ */
+function DescriptionEditor({
   bullets,
+  aside,
   onChange,
 }: {
   bullets: string[];
+  aside?: ReactNode;
   onChange: (bullets: string[]) => void;
 }) {
-  const [lines, setLines] = useState<BulletLine[]>(() => linesFrom(bullets));
-  const [focusTick, setFocusTick] = useState(0);
-  const linesRef = useRef(lines);
-  linesRef.current = lines;
-  const nodes = useRef(new Map<string, HTMLTextAreaElement>());
-  const pending = useRef<{ index: number; caret: number } | null>(null);
-
-  useEffect(() => {
-    const local = linesRef.current.map((line) => line.text).join("\u0001");
-    if (bullets.join("\u0001") !== local) setLines(linesFrom(bullets));
-  }, [bullets]);
-
-  useLayoutEffect(() => {
-    for (const line of lines) {
-      const node = nodes.current.get(line.id);
-      if (!node) continue;
-      node.style.height = "0px";
-      node.style.height = `${node.scrollHeight}px`;
-    }
-    const intent = pending.current;
-    if (!intent) return;
-    pending.current = null;
-    const line = lines[intent.index];
-    const node = line ? nodes.current.get(line.id) : undefined;
-    if (!node) return;
-    node.focus();
-    const caret = Math.max(0, Math.min(intent.caret, node.value.length));
-    node.setSelectionRange(caret, caret);
-  }, [lines, focusTick]);
-
-  const commit = (next: BulletLine[], focus?: { index: number; caret: number }) => {
-    const safe = next.length ? next : [{ id: newId(), text: "" }];
-    if (focus) pending.current = { index: Math.min(focus.index, safe.length - 1), caret: focus.caret };
-    setLines(safe);
-    onChange(safe.map((line) => line.text));
-  };
-
-  const focusLine = (index: number, caret: number) => {
-    pending.current = { index, caret };
-    setFocusTick((tick) => tick + 1);
-  };
-
-  const addAfter = (index: number) => {
-    const current = lines[index];
-    if (!current) return;
-    const node = nodes.current.get(current.id);
-    const start = node?.selectionStart ?? current.text.length;
-    const end = node?.selectionEnd ?? start;
-    const created = { id: newId(), text: current.text.slice(end) };
-    const next = lines.map((line) => (line.id === current.id ? { ...line, text: current.text.slice(0, start) } : line));
-    next.splice(index + 1, 0, created);
-    commit(next, { index: index + 1, caret: 0 });
-  };
-
-  const addAtEnd = () => {
-    const lastIndex = lines.length - 1;
-    const last = lines[lastIndex];
-    if (last && !last.text) {
-      focusLine(lastIndex, 0);
-      return;
-    }
-    commit([...lines, { id: newId(), text: "" }], { index: lines.length, caret: 0 });
-  };
-
-  const removeAt = (index: number) => {
-    const next = lines.filter((_, lineIndex) => lineIndex !== index);
-    if (!next.length) {
-      commit([{ id: newId(), text: "" }], { index: 0, caret: 0 });
-      return;
-    }
-    const target = index > 0 ? index - 1 : 0;
-    commit(next, { index: target, caret: index > 0 ? next[target].text.length : 0 });
-  };
-
+  const last = useRef<{ markdown: string; key: string } | null>(null);
+  const key = bullets.filter((line) => line.trim()).join("\u0001");
+  const value = last.current && last.current.key === key ? last.current.markdown : bulletsToMarkdown(bullets);
   return (
-    <div className="bullet-list" role="group" aria-label="What you did">
-      {lines.map((line, index) => (
-        <div className="bullet-line" key={line.id}>
-          <span className="bullet-mark" aria-hidden="true">
-            •
-          </span>
-          <textarea
-            ref={(node) => {
-              if (node) nodes.current.set(line.id, node);
-              else nodes.current.delete(line.id);
-            }}
-            rows={1}
-            value={line.text}
-            aria-label={`Bullet ${index + 1}`}
-            placeholder=""
-            onChange={(event) => {
-              const value = event.target.value;
-              if (!/[\n\r]/.test(value)) {
-                commit(lines.map((item) => (item.id === line.id ? { ...item, text: value } : item)));
-                return;
-              }
-              const parts = value.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").map(cleanBullet);
-              const created = parts.map((text, partIndex) => (partIndex === 0 ? { ...line, text } : { id: newId(), text }));
-              const next = [...lines.slice(0, index), ...created, ...lines.slice(index + 1)];
-              commit(next, { index: index + created.length - 1, caret: created[created.length - 1]?.text.length ?? 0 });
-            }}
-            onPaste={(event) => {
-              const raw = event.clipboardData.getData("text");
-              if (!raw) return;
-              const normalized = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-              const marked = /^\s*(?:[•\-*–]|\d+[.)])\s+/.test(normalized);
-              if (!normalized.includes("\n") && !marked) return;
-              event.preventDefault();
-              const node = event.currentTarget;
-              const start = node.selectionStart ?? line.text.length;
-              const end = node.selectionEnd ?? start;
-              const chunks = normalized.split("\n").map(cleanBullet);
-              const parts =
-                chunks.length === 1
-                  ? [line.text.slice(0, start) + chunks[0] + line.text.slice(end)]
-                  : [line.text.slice(0, start) + chunks[0], ...chunks.slice(1, -1), chunks[chunks.length - 1] + line.text.slice(end)];
-              const created = parts.map((text, partIndex) => (partIndex === 0 ? { ...line, text } : { id: newId(), text }));
-              const next = [...lines.slice(0, index), ...created, ...lines.slice(index + 1)];
-              const caret = chunks.length === 1 ? start + chunks[0].length : chunks[chunks.length - 1].length;
-              commit(next, { index: index + created.length - 1, caret });
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "Enter") {
-                event.preventDefault();
-                addAfter(index);
-                return;
-              }
-              const node = event.currentTarget;
-              const atStart = node.selectionStart === 0 && node.selectionEnd === 0;
-              const atEnd = node.selectionStart === line.text.length && node.selectionEnd === line.text.length;
-              if (event.key === "Backspace" && atStart) {
-                event.preventDefault();
-                if (!line.text) {
-                  if (lines.length > 1) removeAt(index);
-                  return;
-                }
-                if (index === 0) return;
-                const prev = lines[index - 1];
-                const next = lines
-                  .filter((item) => item.id !== line.id)
-                  .map((item) => (item.id === prev.id ? { ...item, text: prev.text + line.text } : item));
-                commit(next, { index: index - 1, caret: prev.text.length });
-                return;
-              }
-              if (event.key === "ArrowUp" && atStart && index > 0) {
-                event.preventDefault();
-                focusLine(index - 1, lines[index - 1].text.length);
-              }
-              if (event.key === "ArrowDown" && atEnd && index < lines.length - 1) {
-                event.preventDefault();
-                focusLine(index + 1, 0);
-              }
-            }}
-          />
-          <button type="button" className="bullet-x" aria-label={`Remove bullet ${index + 1}`} onClick={() => removeAt(index)}>
-            <Trash />
-          </button>
-        </div>
-      ))}
-      <div className="bullet-foot">
-        <button type="button" className="bullet-add" onClick={addAtEnd}>
-          + Add bullet
-        </button>
-      </div>
-    </div>
+    <RichEditor
+      label="Description"
+      hideLabel
+      listOnly
+      value={value}
+      placeholder="What did you do and achieve? Press Enter for a new bullet."
+      aside={aside}
+      onChange={(markdown) => {
+        const next = markdownToBullets(markdown);
+        last.current = { markdown, key: next.join("\u0001") };
+        onChange(next.length ? next : [""]);
+      }}
+    />
   );
 }
 
@@ -307,6 +166,8 @@ export function DetailsStep({
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
   const showPhoto = templateHasPhoto(templateId);
+  const hasMore = !!(personal.pincode || personal.github || personal.website || personal.portfolio);
+  const [moreOpen, setMoreOpen] = useState(hasMore);
   const set = (key: keyof ResumeData["personal"], value: string) => {
     onData({ ...data, personal: { ...personal, [key]: value } });
   };
@@ -370,7 +231,7 @@ export function DetailsStep({
   ) : null;
 
   return (
-    <StepCard plain>
+    <StepCard title="Contact" plain className="cvs-section">
       <div className="step-group span-all">
         {photoField}
         <div className="pair span-all">
@@ -397,18 +258,7 @@ export function DetailsStep({
       </div>
 
       <div className="step-group span-all">
-        <header className="step-group-head">
-          <h2>Location</h2>
-        </header>
         <PlaceFields location={personal.location} onChange={(value) => set("location", value)} />
-        <Field
-          label="Pin code"
-          optional
-          value={personal.pincode || ""}
-          placeholder="560001"
-          inputMode="numeric"
-          onChange={(value) => set("pincode", value)}
-        />
         <Field
           label="LinkedIn"
           optional
@@ -416,28 +266,49 @@ export function DetailsStep({
           placeholder="linkedin.com/in/you"
           onChange={(value) => set("linkedin", value)}
         />
-        <Field
-          label="GitHub"
-          optional
-          value={personal.github || ""}
-          placeholder="github.com/you"
-          onChange={(value) => set("github", value)}
-        />
-        <Field
-          label="Website"
-          optional
-          value={personal.website || ""}
-          placeholder="yoursite.com"
-          onChange={(value) => set("website", value)}
-        />
-        <Field
-          label="Portfolio"
-          optional
-          value={personal.portfolio || ""}
-          placeholder="dribbble.com/you"
-          onChange={(value) => set("portfolio", value)}
-        />
+        <button
+          type="button"
+          className="cvs-more-toggle span-all"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((was) => !was)}
+        >
+          {moreOpen ? "− Fewer fields" : "+ More fields (pin code, GitHub, website, portfolio)"}
+        </button>
       </div>
+
+      {moreOpen ? (
+        <div className="step-group span-all cvs-more-fields">
+          <Field
+            label="Pin code"
+            optional
+            value={personal.pincode || ""}
+            placeholder="560001"
+            inputMode="numeric"
+            onChange={(value) => set("pincode", value)}
+          />
+          <Field
+            label="GitHub"
+            optional
+            value={personal.github || ""}
+            placeholder="github.com/you"
+            onChange={(value) => set("github", value)}
+          />
+          <Field
+            label="Website"
+            optional
+            value={personal.website || ""}
+            placeholder="yoursite.com"
+            onChange={(value) => set("website", value)}
+          />
+          <Field
+            label="Portfolio"
+            optional
+            value={personal.portfolio || ""}
+            placeholder="dribbble.com/you"
+            onChange={(value) => set("portfolio", value)}
+          />
+        </div>
+      ) : null}
     </StepCard>
   );
 }
@@ -467,30 +338,149 @@ export function BioStep({
   improving: string | null;
 }) {
   return (
-    <StepCard title="How would you sum yourself up?" grid={false} plain>
-      <RichEditor
-        label="Summary"
-        value={data.summary}
-        placeholder="A short professional summary"
-        asideBelow
-        onChange={(summary) => onData({ ...data, summary })}
-        aside={
-          <button
-            type="button"
-            className="ai-side"
-            disabled={!data.summary.trim() || improving === "summary"}
-            onClick={async () => {
-              const next = await onImprove("summary", "summary", data.summary);
-              if (next) onData({ ...data, summary: next });
-            }}
-          >
-            <Spark />
-            <span>{improving === "summary" ? "Improving…" : "Improve"}</span>
-          </button>
-        }
-      />
+    <StepCard title="Summary" grid={false} plain className="cvs-section">
+      <div className="cvs-summary">
+        <RichEditor
+          label="Summary"
+          hideLabel
+          value={data.summary}
+          placeholder="2–3 lines on who you are, your experience and what you're good at."
+          onChange={(summary) => onData({ ...data, summary })}
+          aside={
+            <button
+              type="button"
+              className="ai-side"
+              disabled={!data.summary.trim() || improving === "summary"}
+              onClick={async () => {
+                const next = await onImprove("summary", "summary", data.summary);
+                if (next) onData({ ...data, summary: next });
+              }}
+            >
+              <Spark />
+              <span>{improving === "summary" ? "Improving…" : "Improve with AI"}</span>
+            </button>
+          }
+        />
+        <p className="cvs-summary-tip">Tip: keep it short. Recruiters read the first two lines.</p>
+      </div>
     </StepCard>
   );
+}
+
+/**
+ * One work or education entry, Kickresume style: a card whose header names the
+ * entry and opens it in place. Only one entry is open at a time.
+ */
+function EntryCard({
+  id,
+  title,
+  sub,
+  open,
+  index,
+  count,
+  noun,
+  onToggle,
+  onMove,
+  onDelete,
+  children,
+}: {
+  id: string;
+  title: string;
+  sub?: string;
+  open: boolean;
+  index: number;
+  count: number;
+  noun: string;
+  onToggle: () => void;
+  onMove: (dir: -1 | 1) => void;
+  onDelete: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <article className={open ? "kx-entry is-open" : "kx-entry"} data-entry={id}>
+      <div className="kx-entry-head">
+        <button type="button" className="kx-entry-main" aria-expanded={open} onClick={onToggle}>
+          <span className="kx-entry-title">{title}</span>
+          {sub ? <span className="kx-entry-sub">{sub}</span> : null}
+        </button>
+        <div className="kx-entry-acts">
+          {count > 1 ? (
+            <>
+              <button
+                type="button"
+                className="kx-icon"
+                aria-label={`Move ${noun} up`}
+                title="Move up"
+                disabled={index === 0}
+                onClick={() => onMove(-1)}
+              >
+                <IconArrowUp />
+              </button>
+              <button
+                type="button"
+                className="kx-icon"
+                aria-label={`Move ${noun} down`}
+                title="Move down"
+                disabled={index === count - 1}
+                onClick={() => onMove(1)}
+              >
+                <IconArrowDown />
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="kx-icon is-danger"
+            aria-label={`Delete ${noun}`}
+            title="Delete"
+            onClick={onDelete}
+          >
+            <Trash />
+          </button>
+          <button
+            type="button"
+            className={open ? "kx-icon kx-chev is-open" : "kx-icon kx-chev"}
+            aria-label={open ? "Collapse" : "Expand"}
+            onClick={onToggle}
+          >
+            <Chevron />
+          </button>
+        </div>
+      </div>
+      {open ? <div className="kx-entry-body">{children}</div> : null}
+    </article>
+  );
+}
+
+/** Open the entry the preview pointed at, and any entry that has an error. */
+function useEntryOpen(ids: string[], errors: Errors, focusId?: string, focusTick?: number) {
+  const [openId, setOpenId] = useState<string | null>(() => ids[0] ?? null);
+
+  useEffect(() => {
+    if (!focusId) return;
+    setOpenId(focusId);
+    window.requestAnimationFrame(() => {
+      document.querySelector(`[data-entry="${focusId}"]`)?.scrollIntoView({ block: "nearest" });
+    });
+  }, [focusId, focusTick]);
+
+  const badKey = Object.keys(errors).join("|");
+  useEffect(() => {
+    const bad = ids.find((id) => Object.keys(errors).some((key) => key.endsWith(`:${id}`)));
+    if (bad) setOpenId(bad);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the set of errors changes
+  }, [badKey]);
+
+  return [openId, setOpenId] as const;
+}
+
+function moveItem<T extends { id: string }>(list: T[], id: string, dir: -1 | 1) {
+  const index = list.findIndex((item) => item.id === id);
+  const next = index + dir;
+  if (index < 0 || next < 0 || next >= list.length) return list;
+  const copy = [...list];
+  [copy[index], copy[next]] = [copy[next], copy[index]];
+  return copy;
 }
 
 export function ExperienceStep({
@@ -510,25 +500,18 @@ export function ExperienceStep({
   focusTick?: number;
   errors?: Errors;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!focusId) return;
-    setEditing(focusId);
-    const node = document.querySelector(`[data-entry="${focusId}"]`) as HTMLElement | null;
-    const pane = node?.closest(".work-scroll") as HTMLElement | null;
-    if (!node || !pane) return;
-    const pad = 24;
-    const paneBox = pane.getBoundingClientRect();
-    const box = node.getBoundingClientRect();
-    if (box.top < paneBox.top + pad) pane.scrollTop -= paneBox.top + pad - box.top;
-    else if (box.bottom > paneBox.bottom - pad) pane.scrollTop += box.bottom - (paneBox.bottom - pad);
-  }, [focusId, focusTick]);
+  const jobs = data.experience;
+  const [openId, setOpenId] = useEntryOpen(
+    jobs.map((job) => job.id),
+    errors,
+    focusId,
+    focusTick,
+  );
 
   const update = (id: string, patch: Partial<ResumeData["experience"][number]>) => {
     onData({
       ...data,
-      experience: data.experience.map((job) => (job.id === id ? { ...job, ...patch } : job)),
+      experience: jobs.map((job) => (job.id === id ? { ...job, ...patch } : job)),
     });
   };
 
@@ -543,180 +526,104 @@ export function ExperienceStep({
       current: false,
       bullets: [""],
     };
-    onData({ ...data, experience: [job, ...data.experience] });
-    setEditing(job.id);
+    onData({ ...data, experience: [...jobs, job] });
+    setOpenId(job.id);
   };
-
-  const move = (id: string, dir: -1 | 1) => {
-    const idx = data.experience.findIndex((item) => item.id === id);
-    if (idx < 0) return;
-    const next = idx + dir;
-    if (next < 0 || next >= data.experience.length) return;
-    const list = [...data.experience];
-    [list[idx], list[next]] = [list[next], list[idx]];
-    onData({ ...data, experience: list });
-  };
-
-  const addAside = (
-    <button type="button" className="entry-add-head" onClick={add}>
-      <span className="add-plus">+</span>
-      Add experience
-    </button>
-  );
-
-  const editingJob = editing ? data.experience.find((job) => job.id === editing) : null;
 
   return (
-    <StepCard
-      title="Experience"
-      grid={false}
-      plain
-      className="resume-step"
-      aside={editing ? undefined : addAside}
-    >
-      {editingJob ? (
-        <article className="entry-card is-editing" data-entry={editingJob.id}>
-          <div className="entry-edit-top">
-            <button type="button" className="entry-edit-back" onClick={() => setEditing(null)}>
-              ← Back to all roles
-            </button>
-          </div>
-          <div className="stack entry-card-form is-compact">
-            <div className="form-grid">
-              <Field
-                label="Role"
-                error={errors[`role:${editingJob.id}`]}
-                value={editingJob.role}
-                placeholder="Host"
-                onChange={(value) => update(editingJob.id, { role: value })}
-              />
-              <Field
-                label="Company"
-                error={errors[`company:${editingJob.id}`]}
-                value={editingJob.company}
-                placeholder="TFI Fridays"
-                onChange={(value) => update(editingJob.id, { company: value })}
-              />
-              <DateFields
-                compact
-                start={editingJob.start}
-                end={editingJob.end}
-                current={editingJob.current}
-                onStart={(start) => update(editingJob.id, { start })}
-                onEnd={(end) => update(editingJob.id, { end, current: false })}
-                onCurrent={(current) => update(editingJob.id, { current, end: current ? "" : editingJob.end })}
-              />
-            </div>
-            <div className="desc-head">
-              <div className="desc-copy">
-                <span className="block-label">What you did</span>
+    <StepCard title="Experience" grid={false} plain className="resume-step cvs-section">
+      <div className="kx-list">
+        {jobs.map((job, index) => {
+          const range = [job.start, job.current ? "Present" : job.end].filter(Boolean).join(" – ");
+          const title = [job.role.trim(), job.company.trim()].filter(Boolean).join(" at ") || `Experience ${index + 1}`;
+          const improveKey = `bullets:${job.id}`;
+          return (
+            <EntryCard
+              key={job.id}
+              id={job.id}
+              title={title}
+              sub={range}
+              open={openId === job.id}
+              index={index}
+              count={jobs.length}
+              noun="experience"
+              onToggle={() => setOpenId(openId === job.id ? null : job.id)}
+              onMove={(dir) => onData({ ...data, experience: moveItem(jobs, job.id, dir) })}
+              onDelete={() => {
+                if (openId === job.id) setOpenId(null);
+                onData({
+                  ...data,
+                  experience: jobs.filter((item) => item.id !== job.id),
+                });
+              }}
+            >
+              <div className="form-grid">
+                <Field
+                  label="Job title"
+                  error={errors[`role:${job.id}`]}
+                  value={job.role}
+                  placeholder="Product Designer"
+                  onChange={(value) => update(job.id, { role: value })}
+                />
+                <Field
+                  label="Company"
+                  error={errors[`company:${job.id}`]}
+                  value={job.company}
+                  placeholder="Company name"
+                  onChange={(value) => update(job.id, { company: value })}
+                />
+                <Field
+                  className="span-all"
+                  label="Location"
+                  optional
+                  value={job.location}
+                  placeholder="Bengaluru, India"
+                  onChange={(value) => update(job.id, { location: value })}
+                />
+                <DateFields
+                  compact
+                  start={job.start}
+                  end={job.end}
+                  current={job.current}
+                  onStart={(start) => update(job.id, { start })}
+                  onEnd={(end) => update(job.id, { end, current: false })}
+                  onCurrent={(current) => update(job.id, { current, end: current ? "" : job.end })}
+                />
               </div>
-              <button
-                type="button"
-                className="ai-side"
-                disabled={improving === `bullets:${editingJob.id}` || !editingJob.bullets.some((b) => b.trim())}
-                onClick={async () => {
-                  const source = editingJob.bullets.filter(Boolean).join("\n");
-                  const next = await onImprove(`bullets:${editingJob.id}`, "bullets", source);
-                  if (!next) return;
-                  update(editingJob.id, {
-                    bullets: next
-                      .split("\n")
-                      .map((line) => line.replace(/^[-•*]\s*/, "").trim())
-                      .filter(Boolean),
-                  });
-                }}
-              >
-                <Spark />
-                <span>{improving === `bullets:${editingJob.id}` ? "Improving…" : "Improve"}</span>
-              </button>
-            </div>
-            <BulletList bullets={editingJob.bullets} onChange={(bullets) => update(editingJob.id, { bullets })} />
-          </div>
-        </article>
-      ) : (
-        <>
-          {data.experience.map((job, index) => {
-            const range = [job.start, job.current ? "Present" : job.end].filter(Boolean).join(" – ");
-            const heading = [job.role, job.company].filter(Boolean).join(", ");
-            const bullets = job.bullets.map((b) => b.trim()).filter(Boolean);
-            const snippet = bullets.join(" • ");
-            return (
-              <article className="entry-card" key={job.id} data-entry={job.id}>
-                <div className="entry-card-split">
-                  <div className="entry-card-meta">
-                    <p className="entry-card-eyebrow">Role &amp; company</p>
-                    <h3 className="entry-card-title">{heading || "Untitled role"}</h3>
-                    {job.location ? <p className="entry-card-line">{job.location}</p> : null}
-                    {range ? <p className="entry-card-line entry-card-dates">{range}</p> : null}
-                  </div>
-                  <div className="entry-card-detail">
-                    <p className="entry-card-eyebrow">What you did</p>
-                    {snippet ? (
-                      <p className="entry-card-snippet">{snippet}</p>
-                    ) : (
-                      <p className="entry-card-placeholder">No highlights added yet.</p>
-                    )}
-                  </div>
-                </div>
-                <div className="entry-card-foot">
-                  <span className="entry-card-count">
-                    {bullets.length ? `${bullets.length} ${bullets.length === 1 ? "point" : "points"}` : ""}
-                  </span>
-                  <div className="entry-card-actions">
-                    {data.experience.length > 1 ? (
-                      <div className="entry-card-group">
-                        <button
-                          type="button"
-                          className="entry-icon-btn"
-                          aria-label="Move up"
-                          title="Move up"
-                          disabled={index === 0}
-                          onClick={() => move(job.id, -1)}
-                        >
-                          <IconArrowUp />
-                        </button>
-                        <button
-                          type="button"
-                          className="entry-icon-btn"
-                          aria-label="Move down"
-                          title="Move down"
-                          disabled={index === data.experience.length - 1}
-                          onClick={() => move(job.id, 1)}
-                        >
-                          <IconArrowDown />
-                        </button>
-                      </div>
-                    ) : null}
-                    <div className="entry-card-group">
-                      <button
-                        type="button"
-                        className="entry-icon-btn"
-                        aria-label="Edit experience"
-                        title="Edit"
-                        onClick={() => setEditing(job.id)}
-                      >
-                        <Pencil />
-                      </button>
-                      <button
-                        type="button"
-                        className="entry-icon-btn is-danger"
-                        aria-label="Delete experience"
-                        title="Delete"
-                        onClick={() =>
-                          onData({ ...data, experience: data.experience.filter((item) => item.id !== job.id) })
-                        }
-                      >
-                        <Trash />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </>
-      )}
+              <div className="kx-desc">
+                <span className="block-label">Description</span>
+                <DescriptionEditor
+                  bullets={job.bullets}
+                  onChange={(bullets) => update(job.id, { bullets })}
+                  aside={
+                    <button
+                      type="button"
+                      className="ai-side"
+                      disabled={improving === improveKey || !job.bullets.some((line) => line.trim())}
+                      onClick={async () => {
+                        const next = await onImprove(improveKey, "bullets", job.bullets.filter(Boolean).join("\n"));
+                        if (!next) return;
+                        update(job.id, {
+                          bullets: next
+                            .split("\n")
+                            .map((line) => line.replace(/^[-•*]\s*/, "").trim())
+                            .filter(Boolean),
+                        });
+                      }}
+                    >
+                      <Spark />
+                      <span>{improving === improveKey ? "Improving…" : "Improve with AI"}</span>
+                    </button>
+                  }
+                />
+              </div>
+            </EntryCard>
+          );
+        })}
+      </div>
+      <button type="button" className="kx-add" onClick={add}>
+        + Add work experience
+      </button>
     </StepCard>
   );
 }
@@ -734,168 +641,91 @@ export function EducationStep({
   focusTick?: number;
   errors?: Errors;
 }) {
-  const [editing, setEditing] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!focusId) return;
-    setEditing(focusId);
-    const node = document.querySelector(`[data-entry="${focusId}"]`) as HTMLElement | null;
-    const pane = node?.closest(".work-scroll") as HTMLElement | null;
-    if (!node || !pane) return;
-    const pad = 24;
-    const paneBox = pane.getBoundingClientRect();
-    const box = node.getBoundingClientRect();
-    if (box.top < paneBox.top + pad) pane.scrollTop -= paneBox.top + pad - box.top;
-    else if (box.bottom > paneBox.bottom - pad) pane.scrollTop += box.bottom - (paneBox.bottom - pad);
-  }, [focusId, focusTick]);
-  const update = (id: string, patch: Partial<ResumeData["education"][number]>) => {
-    onData({ ...data, education: data.education.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
-  };
-
-  const addEd = () => {
-    const item = { id: newId(), degree: "", school: "", year: "", detail: "" };
-    onData({ ...data, education: [...data.education, item] });
-    setEditing(item.id);
-  };
-
-  const moveEd = (id: string, dir: -1 | 1) => {
-    const idx = data.education.findIndex((entry) => entry.id === id);
-    if (idx < 0) return;
-    const next = idx + dir;
-    if (next < 0 || next >= data.education.length) return;
-    const list = [...data.education];
-    [list[idx], list[next]] = [list[next], list[idx]];
-    onData({ ...data, education: list });
-  };
-
-  const edAside = (
-    <button type="button" className="entry-add-head" onClick={addEd}>
-      <span className="add-plus">+</span>
-      Add education
-    </button>
+  const list = data.education;
+  const [openId, setOpenId] = useEntryOpen(
+    list.map((item) => item.id),
+    errors,
+    focusId,
+    focusTick,
   );
 
-  const editingItem = editing ? data.education.find((item) => item.id === editing) : null;
+  const update = (id: string, patch: Partial<ResumeData["education"][number]>) => {
+    onData({
+      ...data,
+      education: list.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    });
+  };
+
+  const add = () => {
+    const item = { id: newId(), degree: "", school: "", year: "", detail: "" };
+    onData({ ...data, education: [...list, item] });
+    setOpenId(item.id);
+  };
 
   return (
-    <StepCard
-      title="Education"
-      grid={false}
-      plain
-      className="resume-step"
-      aside={editing ? undefined : edAside}
-    >
-      {editingItem ? (
-        <article className="entry-card entry-card--edu is-editing" data-entry={editingItem.id}>
-          <div className="entry-edit-top">
-            <button type="button" className="entry-edit-back" onClick={() => setEditing(null)}>
-              ← Back to all schools
-            </button>
-          </div>
-          <div className="stack entry-card-form">
-            <div className="form-grid">
-              <Field
-                className="span-all"
-                label="Degree"
-                error={errors[`degree:${editingItem.id}`]}
-                value={editingItem.degree}
-                placeholder="B.Des, Product Design"
-                onChange={(value) => update(editingItem.id, { degree: value })}
-              />
-              <Field
-                className="span-all"
-                label="School"
-                error={errors[`school:${editingItem.id}`]}
-                value={editingItem.school}
-                placeholder="University"
-                onChange={(value) => update(editingItem.id, { school: value })}
-              />
-              <SearchSelect
-                label="Year"
-                optional
-                value={editingItem.year}
-                options={YEARS}
-                placeholder="Year"
-                allowCustom
-                onChange={(year) => update(editingItem.id, { year })}
-              />
-              <Field
-                className="span-all"
-                label="Notes"
-                optional
-                value={editingItem.detail}
-                placeholder="Honors, concentration, or city"
-                onChange={(value) => update(editingItem.id, { detail: value })}
-              />
-            </div>
-          </div>
-        </article>
-      ) : (
-        <>
-          {data.education.map((item, index) => (
-            <article className="entry-card entry-card--edu" key={item.id} data-entry={item.id}>
-              <div className="entry-card-edu-body">
-                {item.degree ? <h3 className="entry-card-title">{item.degree}</h3> : null}
-                {item.school ? <p className="entry-card-school">{item.school}</p> : null}
-                {[item.detail, item.year].filter(Boolean).length ? (
-                  <p className="entry-card-line entry-card-dates">{[item.detail, item.year].filter(Boolean).join(" · ")}</p>
-                ) : null}
+    <StepCard title="Education" grid={false} plain className="resume-step cvs-section">
+      <div className="kx-list">
+        {list.map((item, index) => {
+          const title = [item.degree.trim(), item.school.trim()].filter(Boolean).join(", ") || `Education ${index + 1}`;
+          return (
+            <EntryCard
+              key={item.id}
+              id={item.id}
+              title={title}
+              sub={item.year}
+              open={openId === item.id}
+              index={index}
+              count={list.length}
+              noun="education"
+              onToggle={() => setOpenId(openId === item.id ? null : item.id)}
+              onMove={(dir) => onData({ ...data, education: moveItem(list, item.id, dir) })}
+              onDelete={() => {
+                if (openId === item.id) setOpenId(null);
+                onData({
+                  ...data,
+                  education: list.filter((entry) => entry.id !== item.id),
+                });
+              }}
+            >
+              <div className="form-grid">
+                <Field
+                  label="Degree or course"
+                  error={errors[`degree:${item.id}`]}
+                  value={item.degree}
+                  placeholder="B.Des, Product Design"
+                  onChange={(value) => update(item.id, { degree: value })}
+                />
+                <Field
+                  label="School or university"
+                  error={errors[`school:${item.id}`]}
+                  value={item.school}
+                  placeholder="University name"
+                  onChange={(value) => update(item.id, { school: value })}
+                />
+                <SearchSelect
+                  label="Year"
+                  optional
+                  value={item.year}
+                  options={YEARS}
+                  placeholder="Year"
+                  allowCustom
+                  onChange={(year) => update(item.id, { year })}
+                />
+                <Field
+                  label="Notes"
+                  optional
+                  value={item.detail}
+                  placeholder="Honours, grade or city"
+                  onChange={(value) => update(item.id, { detail: value })}
+                />
               </div>
-              <div className="entry-card-foot">
-                <span className="entry-card-count" />
-                <div className="entry-card-actions">
-                  {data.education.length > 1 ? (
-                    <div className="entry-card-group">
-                      <button
-                        type="button"
-                        className="entry-icon-btn"
-                        aria-label="Move up"
-                        title="Move up"
-                        disabled={index === 0}
-                        onClick={() => moveEd(item.id, -1)}
-                      >
-                        <IconArrowUp />
-                      </button>
-                      <button
-                        type="button"
-                        className="entry-icon-btn"
-                        aria-label="Move down"
-                        title="Move down"
-                        disabled={index === data.education.length - 1}
-                        onClick={() => moveEd(item.id, 1)}
-                      >
-                        <IconArrowDown />
-                      </button>
-                    </div>
-                  ) : null}
-                  <div className="entry-card-group">
-                    <button
-                      type="button"
-                      className="entry-icon-btn"
-                      aria-label="Edit education"
-                      title="Edit"
-                      onClick={() => setEditing(item.id)}
-                    >
-                      <Pencil />
-                    </button>
-                    <button
-                      type="button"
-                      className="entry-icon-btn is-danger"
-                      aria-label="Delete education"
-                      title="Delete"
-                      onClick={() =>
-                        onData({ ...data, education: data.education.filter((entry) => entry.id !== item.id) })
-                      }
-                    >
-                      <Trash />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
-        </>
-      )}
+            </EntryCard>
+          );
+        })}
+      </div>
+      <button type="button" className="kx-add" onClick={add}>
+        + Add education
+      </button>
     </StepCard>
   );
 }
@@ -908,19 +738,15 @@ const SKILL_SUGGESTIONS = [
 
 export function SkillsStep({ data, onData }: { data: ResumeData; onData: (data: ResumeData) => void }) {
   return (
-    <StepCard title="What are you good at?" grid={false} plain>
+    <StepCard title="Skills" grid={false} plain className="cvs-section cvs-skills">
       <SearchTags
         label="Skills"
         lookup="skill"
         max={SKILL_MAX}
-        placeholder="Pick from the list or type your own"
+        placeholder="Type a skill and press Enter"
         values={skillTags(data.skills)}
         suggestions={SKILL_SUGGESTIONS}
-        hint={
-          skillTags(data.skills).length >= SKILL_MAX
-            ? `You can list up to ${SKILL_MAX} skills. Remove one to add another.`
-            : "Type a skill and press Enter, or pick from suggestions."
-        }
+        hint={skillTags(data.skills).length >= SKILL_MAX ? `Up to ${SKILL_MAX} skills.` : undefined}
         onChange={(tags) => onData({ ...data, skills: flatSkills(tags) })}
       />
     </StepCard>

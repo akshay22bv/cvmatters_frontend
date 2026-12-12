@@ -233,6 +233,15 @@ export function IconOpenBook() {
   );
 }
 
+export function IconGlobe() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z" />
+    </svg>
+  );
+}
+
 export function IconDownload() {
   return (
     <svg width="17" height="17" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -438,6 +447,24 @@ export function IconAiDots({ size = 18 }: { size?: number }) {
       <rect x="8.2" y="14.2" width="3.6" height="3.6" rx="1.1" />
       <rect x="2.2" y="8.2" width="3.6" height="3.6" rx="1.1" />
       <rect x="14.2" y="8.2" width="3.6" height="3.6" rx="1.1" />
+    </svg>
+  );
+}
+
+export function IconUndo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5.5 3 2.5 6l3 3" />
+      <path d="M2.8 6h6.7a3.5 3.5 0 0 1 0 7H7" />
+    </svg>
+  );
+}
+
+export function IconRedo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10.5 3l3 3-3 3" />
+      <path d="M13.2 6H6.5a3.5 3.5 0 0 0 0 7H9" />
     </svg>
   );
 }

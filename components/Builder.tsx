@@ -18,12 +18,14 @@ import { Landing, type DashIntent } from "./Landing";
 import { StartPage } from "./StartPage";
 import { LoadScreen } from "./LoadScreen";
 import { CvAiDrawer } from "./CvAiDrawer";
-import { CvMobileChrome, CvSectionRail, SliceBack, SliceContinue, SliceViewCv } from "./CvChrome";
-import { DOCK_ORDER } from "./SideNav";
+import { CvMobileChrome, CvPreviewFab, CvTopBar, SliceBack, SliceContinue, SliceViewCv } from "./CvChrome";
+import { CV_STEPS, stepIndexOf } from "./SideNav";
 import { TemplateDialog } from "./TemplateDialog";
-import { IconAiDots, IconArrowUp, IconDownload, IconOpenBook, IconPalette, IconSpinner } from "./icons";
+import { MyWebsiteCard } from "./MyWebsiteCard";
+import { IconAiDots, IconArrowUp, IconCheck, IconDownload, IconOpenBook, IconPalette, IconRedo, IconSpinner, IconUndo } from "./icons";
 import { adjustResume, ensureResume, importResume, improveText, loadMine, loadRatings, readJobLink, updateResume } from "@/lib/api";
-import { blank } from "@/lib/content";
+import { blank, resumeTextExport, sampleForTemplate } from "@/lib/content";
+import { siteUrl } from "@/lib/site";
 import { loginPath, panelPath, pathToView, publicResumePath } from "@/lib/paths";
 import { checkpoints, completeness } from "@/lib/progress";
 import { isBodySectionId, moveSectionOrder, resolveSectionOrder, sectionOnCv, toggleHiddenSection, type BodySectionId } from "@/lib/sectionOrder";
@@ -34,8 +36,6 @@ import { downloadResumePdf, printResume } from "@/lib/pdf";
 import { newId } from "@/lib/id";
 import { isFontId, isTemplateId, readTemplateId, type Category, type PanelId, type RatingSummary, type ResumeData, type ResumeRecord, type TemplateId } from "@/lib/types";
 
-/** Phone Continue skips the job post. The desktop rail still lists it. */
-const PHONE_STEPS = DOCK_ORDER.filter((id) => id !== "job");
 
 type Snapshot = {
   id: string | null;
@@ -125,6 +125,17 @@ export default function Builder() {
     data: blank,
   });
 
+  /** Undo / redo for everything written in the editor. Typing bursts count as one step. */
+  const history = useRef<{ past: ResumeData[]; future: ResumeData[]; prev: ResumeData | null; at: number; skip: boolean }>({
+    past: [],
+    future: [],
+    prev: null,
+    at: 0,
+    skip: false,
+  });
+  const [, setHistoryTick] = useState(0);
+  const [copied, setCopied] = useState<"idle" | "done" | "error">("idle");
+
   const owner = useRef("");
   const account = useAccount(() => owner.current);
   const afterGate = useRef<null | "download" | "print">(null);
@@ -142,6 +153,7 @@ export default function Builder() {
 
   const applyRecord = (record: ResumeRecord) => {
     booted.current = false;
+    history.current = { past: [], future: [], prev: null, at: 0, skip: false };
     sessionStorage.setItem(ACTIVE_KEY, record.id);
     setSnapshot({
       id: record.id,
@@ -231,6 +243,61 @@ export default function Builder() {
   }, [mode, snapshot]);
 
   useEffect(() => {
+    const h = history.current;
+    const data = snapshot.data;
+    if (mode !== "ready" || h.prev === null) {
+      h.prev = data;
+      return;
+    }
+    if (h.prev === data) return;
+    if (h.skip) {
+      h.skip = false;
+      h.prev = data;
+      setHistoryTick((tick) => tick + 1);
+      return;
+    }
+    const now = Date.now();
+    if (now - h.at > 900) {
+      h.past.push(h.prev);
+      if (h.past.length > 80) h.past.shift();
+    }
+    h.at = now;
+    h.future = [];
+    h.prev = data;
+    setHistoryTick((tick) => tick + 1);
+  }, [mode, snapshot.data]);
+
+  const undo = () => {
+    const h = history.current;
+    const previous = h.past.pop();
+    if (!previous) return;
+    h.future.push(live.current.data);
+    h.skip = true;
+    h.at = 0;
+    patch({ data: previous });
+  };
+
+  const redo = () => {
+    const h = history.current;
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push(live.current.data);
+    h.skip = true;
+    h.at = 0;
+    patch({ data: next });
+  };
+
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(resumeTextExport(live.current.data));
+      setCopied("done");
+    } catch {
+      setCopied("error");
+    }
+    window.setTimeout(() => setCopied("idle"), 2400);
+  };
+
+  useEffect(() => {
     setPage(0);
     setShowErrors(false);
   }, [panel]);
@@ -239,19 +306,29 @@ export default function Builder() {
     setShowErrors(false);
   }, [page]);
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [panel, page]);
+  /** Four steps; each shows its sections together on one screen. */
+  const stepIndex = stepIndexOf(panel);
+  const shown: PanelId[] = panel === "job" ? ["job"] : stepIndex >= 0 ? CV_STEPS[stepIndex].panels : [];
+  const lastStep = stepIndex === CV_STEPS.length - 1;
+  const goStep = (index: number) => {
+    const step = CV_STEPS[index];
+    if (step) goPanel(step.panels[0]);
+  };
+  const goBack = () => {
+    if (panel === "job") goPanel("compare");
+    else if (stepIndex > 0) goStep(stepIndex - 1);
+  };
 
-  const [steps, setSteps] = useState<PanelId[]>(DOCK_ORDER);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 860px)");
-    const sync = () => setSteps(media.matches ? PHONE_STEPS : DOCK_ORDER);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-  const dockIndex = panel ? steps.indexOf(panel) : -1;
+    // Opening a later section of a step (e.g. clicking the summary on the page) scrolls to it.
+    const node = panel ? scrollRef.current?.querySelector<HTMLElement>(`[data-panel="${panel}"]`) : null;
+    if (node && shown[0] !== panel) {
+      node.scrollIntoView({ block: "start" });
+      return;
+    }
+    scrollRef.current?.scrollTo({ top: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scroll only when the section changes
+  }, [panel, page]);
 
   const onSwipeStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -272,11 +349,11 @@ export default function Builder() {
   const onSwipeEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
     const start = swipeRef.current;
     swipeRef.current = null;
-    if (!start || start.locked !== "x" || dockIndex < 0) return;
+    if (!start || start.locked !== "x" || stepIndex < 0) return;
     const dx = event.clientX - start.x;
     if (Math.abs(dx) < 56) return;
-    if (dx < 0 && dockIndex < steps.length - 1) goPanel(steps[dockIndex + 1]);
-    else if (dx > 0 && dockIndex > 0) goPanel(steps[dockIndex - 1]);
+    if (dx < 0 && stepIndex < CV_STEPS.length - 1) goStep(stepIndex + 1);
+    else if (dx > 0) goBack();
   };
 
   useEffect(() => {
@@ -446,7 +523,7 @@ export default function Builder() {
   }, [account.user?.id, account.entitlement.canDownload]);
 
   // only shown once Continue has been pressed, so nothing turns red while typing
-  const errors = showErrors ? stepErrors(panel, page, snapshot.data) : {};
+  const errors = showErrors ? Object.assign({}, ...shown.map((id) => stepErrors(id, page, snapshot.data))) : {};
 
   if (
     mode === "loading" &&
@@ -560,6 +637,7 @@ export default function Builder() {
           onCreate={(intent, templateId) => begin(intent, templateId, structuredClone(blank), "Starting your CV…")}
           onUpload={(file, intent, templateId) => void beginFromUpload(file, intent, templateId)}
           onLinkedin={beginFromLinkedin}
+          onSample={(intent, templateId) => begin(intent, templateId, sampleForTemplate(templateId), "Opening a sample CV…")}
         />
       </div>
     );
@@ -661,12 +739,20 @@ export default function Builder() {
       )}
 
       {view.kind === "cv" && (
-      <div className={`cv-editor-shell${aiOpen ? " is-ai-open" : ""}`}>
-        <CvSectionRail
-          panel={panel}
+      <div className={`cv-editor-shell cvt-shell${aiOpen ? " is-ai-open" : ""}`}>
+        <CvTopBar
+          stepIndex={stepIndex}
           data={snapshot.data}
           jobDescription={snapshot.jobDescription}
-          onPanel={goPanel}
+          published={Boolean(snapshot.isPublic && snapshot.slug)}
+          saveState={saveState}
+          canUndo={history.current.past.length > 0}
+          canRedo={history.current.future.length > 0}
+          aiOpen={aiOpen}
+          onStep={goStep}
+          onUndo={undo}
+          onRedo={redo}
+          onAskAi={() => setAiOpen((was) => !was)}
         />
         <div className="layout">
         <main className="work">
@@ -680,6 +766,9 @@ export default function Builder() {
               setTemplatesOpen(true);
             }}
             onAskAi={() => setAiOpen(true)}
+            sectionTitle={panel === "job" ? "Job post" : CV_STEPS[stepIndex]?.title}
+            stepIndex={stepIndex}
+            stepCount={CV_STEPS.length}
           />
           <div
             className="work-scroll"
@@ -692,21 +781,55 @@ export default function Builder() {
             }}
           >
             <div className="work-inner">
+              {stepIndex >= 0 ? (
+                <div className="cvs-lead">
+                  <span className="cvs-history" role="group" aria-label="Undo and redo">
+                    <button
+                      type="button"
+                      className="cvs-history-btn"
+                      aria-label="Undo"
+                      disabled={!history.current.past.length}
+                      onClick={undo}
+                    >
+                      <IconUndo />
+                    </button>
+                    <button
+                      type="button"
+                      className="cvs-history-btn"
+                      aria-label="Redo"
+                      disabled={!history.current.future.length}
+                      onClick={redo}
+                    >
+                      <IconRedo />
+                    </button>
+                  </span>
+                  {saveState === "saving" || saveState === "saved" || saveState === "error" ? (
+                    <span className={`cvs-save is-${saveState}`} role="status" aria-live="polite">
+                      {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Saved"}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
               {error && <p className="form-alert">{error}</p>}
               {aiNote && <p className="form-alert">{aiNote}</p>}
 
-              {panel === "details" && (
+              {shown.includes("details") && (
+                <div data-panel="details" className="cvs-panel">
                 <DetailsStep
                   data={snapshot.data}
                   templateId={snapshot.templateId}
                   errors={errors}
                   onData={(data) => patch({ data })}
                 />
+                </div>
               )}
-              {panel === "bio" && (
-                <BioStep data={snapshot.data} onData={(data) => patch({ data })} onImprove={onImprove} improving={improving} />
+              {shown.includes("bio") && (
+                <div data-panel="bio" className="cvs-panel">
+                  <BioStep data={snapshot.data} onData={(data) => patch({ data })} onImprove={onImprove} improving={improving} />
+                </div>
               )}
-              {panel === "experience" && (
+              {shown.includes("experience") && (
+                <div data-panel="experience" className="cvs-panel">
                 <ExperienceStep
                   data={snapshot.data}
                   onData={(data) => patch({ data })}
@@ -716,8 +839,10 @@ export default function Builder() {
                   focusId={picked?.section === "experience" ? picked.focusId : undefined}
                   focusTick={picked?.tick}
                 />
+                </div>
               )}
-              {panel === "education" && (
+              {shown.includes("education") && (
+                <div data-panel="education" className="cvs-panel">
                 <EducationStep
                   data={snapshot.data}
                   onData={(data) => patch({ data })}
@@ -725,15 +850,47 @@ export default function Builder() {
                   focusId={picked?.section === "education" ? picked.focusId : undefined}
                   focusTick={picked?.tick}
                 />
+                </div>
               )}
-              {panel === "skills" && <SkillsStep data={snapshot.data} onData={(data) => patch({ data })} />}
+              {shown.includes("skills") && (
+                <div data-panel="skills" className="cvs-panel">
+                  <SkillsStep data={snapshot.data} onData={(data) => patch({ data })} />
+                </div>
+              )}
 
-              {panel === "extras" && <ExtrasStep data={snapshot.data} onData={(data) => patch({ data })} />}
+              {shown.includes("extras") && (
+                <div data-panel="extras" className="cvs-panel">
+                  <ExtrasStep data={snapshot.data} onData={(data) => patch({ data })} />
+                </div>
+              )}
 
-              {panel === "compare" && (
-                <div className="finish-panel">
+              {shown.includes("publish") && (
+                <div className="cvs-panel cvs-publish" data-panel="publish">
                   <header className="finish-head">
-                    <h1>Your PDF</h1>
+                    <h1>Publish</h1>
+                  </header>
+                  <MyWebsiteCard
+                    resumeId={snapshot.id}
+                    ownerKey={owner.current}
+                    signedIn={Boolean(account.user)}
+                    slug={snapshot.slug}
+                    isPublic={snapshot.isPublic}
+                    fullName={snapshot.data.personal.fullName}
+                    beforeSave={flush}
+                    onSaved={({ slug, isPublic }) => {
+                      patch({ slug, isPublic });
+                      live.current = { ...live.current, slug, isPublic };
+                    }}
+                    onSignIn={() => goToLogin(authReturnPath)}
+                  />
+                  <p className="cvs-publish-skip">Optional. You can skip this and publish later from here or your Profile.</p>
+                </div>
+              )}
+
+              {shown.includes("compare") && (
+                <div className="finish-panel cvs-panel" data-panel="compare">
+                  <header className="finish-head">
+                    <h1>Download</h1>
                   </header>
 
                   <div className="finish-sheet">
@@ -871,10 +1028,31 @@ export default function Builder() {
 
                     {pdfError ? <p className="look-bad">{pdfError}</p> : null}
                   </div>
+
+                  <section className="cvs-more" aria-labelledby="cvs-more-title">
+                    <h2 id="cvs-more-title">More options</h2>
+                    <div className="cvs-more-row">
+                      <div className="cvs-more-copy">
+                        <strong>Copy as plain text</strong>
+                        <span>For job portals and forms that ask you to paste your CV. The design is not included.</span>
+                      </div>
+                      <button type="button" className="cvs-more-btn" onClick={() => void copyText()}>
+                        {copied === "done" ? (
+                          <>
+                            <IconCheck /> Copied
+                          </>
+                        ) : copied === "error" ? (
+                          "Couldn't copy"
+                        ) : (
+                          "Copy text"
+                        )}
+                      </button>
+                    </div>
+                  </section>
                 </div>
               )}
 
-              {panel === "job" && (
+              {shown.includes("job") && (
                 <JobStep
                   data={snapshot.data}
                   jobDescription={snapshot.jobDescription}
@@ -886,30 +1064,11 @@ export default function Builder() {
             </div>
           </div>
 
-          {dockIndex >= 0 && (
-            <div className="work-bar">
-              <SliceBack
-                className="slice-back-leading"
-                disabled={dockIndex <= 0}
-                onClick={() => {
-                  if (dockIndex > 0) goPanel(steps[dockIndex - 1]);
-                }}
-              />
-              <button
-                type="button"
-                className={`work-ai-pill${aiOpen ? " is-active" : ""}`}
-                aria-expanded={aiOpen}
-                onClick={() => setAiOpen((v) => !v)}
-              >
-                <span className="work-ai-pill-mark" aria-hidden="true">
-                  <IconAiDots size={15} />
-                </span>
-                <span className="work-ai-pill-text">Ask AI anything…</span>
-                <span className="work-ai-pill-go" aria-hidden="true">
-                  <IconArrowUp />
-                </span>
-              </button>
+          {stepIndex >= 0 && (
+            <div className="work-bar cvt-bar-foot">
+              <SliceBack className="slice-back-leading" disabled={stepIndex <= 0 && panel !== "job"} onClick={goBack} />
               <SliceViewCv
+                showPreview={!mobileNarrow}
                 onPreview={() => setPreviewOpen(true)}
                 onDesign={() => {
                   setLookIntent("look");
@@ -917,27 +1076,31 @@ export default function Builder() {
                 }}
               />
               <div className="work-bar-end">
-                <SliceBack
-                  className="slice-back-trailing"
-                  disabled={dockIndex <= 0}
-                  onClick={() => {
-                    if (dockIndex > 0) goPanel(steps[dockIndex - 1]);
-                  }}
-                />
+                <SliceBack className="slice-back-trailing" disabled={stepIndex <= 0 && panel !== "job"} onClick={goBack} />
                 <SliceContinue
-                  label={dockIndex >= steps.length - 1 ? "Download" : "Continue"}
-                  busy={dockIndex >= steps.length - 1 && downloading}
+                  label={
+                    lastStep
+                      ? "Download PDF"
+                      : mobileNarrow
+                        ? "Continue"
+                        : `Next: ${CV_STEPS[stepIndex + 1]?.title ?? "Continue"}`
+                  }
+                  busy={lastStep && downloading}
                   onClick={async () => {
-                    if (dockIndex >= steps.length - 1 && downloading) return;
-                    const found = panel ? stepErrors(panel, page, live.current.data) : {};
+                    if (lastStep && downloading) return;
+                    const found = Object.assign({}, ...shown.map((id) => stepErrors(id, page, live.current.data)));
                     if (Object.keys(found).length) {
                       setShowErrors(true);
-                      scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                      window.setTimeout(() => {
+                        const first = scrollRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], .is-bad");
+                        if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+                        else scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                      }, 60);
                       return;
                     }
                     await flush();
-                    if (dockIndex < steps.length - 1) {
-                      goPanel(steps[dockIndex + 1]);
+                    if (!lastStep) {
+                      goStep(stepIndex + 1);
                       return;
                     }
                     requestPdf("download");
@@ -946,6 +1109,7 @@ export default function Builder() {
               </div>
             </div>
           )}
+          {stepIndex >= 0 && mobileNarrow ? <CvPreviewFab onPreview={() => setPreviewOpen(true)} /> : null}
         </main>
 
         <aside className="look">

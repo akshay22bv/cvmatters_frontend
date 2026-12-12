@@ -34,7 +34,7 @@ export function JobStep({
 
   return (
     <>
-      <StepCard title="Which job are you going for?" grid={false} plain>
+      <StepCard title="Tailor to a job" grid={false} plain>
         <AreaField
           label="Job posting"
           value={jobDescription}

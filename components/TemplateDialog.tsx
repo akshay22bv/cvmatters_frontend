@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { TypographyStripPicker } from "./DesignPickers";
+import { SpacingCircles, TextSizeCircles } from "./DesignPickers";
 import { FontPicks } from "./FontPicks";
+import { AccentSwatches } from "./LookBar";
 import { ResumeView } from "./ResumeSheet";
 import { IconCheck } from "./icons";
 import {
@@ -13,6 +14,8 @@ import {
   templateImagePath,
   type TemplateSeo,
 } from "@/lib/templateSeo";
+import { sampleForTemplate } from "@/lib/content";
+import { completeness } from "@/lib/progress";
 import { templateName, type FontId, type ResumeData, type TemplateId } from "@/lib/types";
 
 type Tab = "templates" | "style";
@@ -26,9 +29,9 @@ const FILTERS: Array<{ id: Filter; label: string; test: (item: TemplateSeo) => b
 ];
 
 /**
- * Change design: your CV live on the left; on the right a large, filterable
- * grid of template pictures (same images as the home page) and a Style tab
- * for font, size, spacing and colour. Close via scrim, × or Esc — edits stay applied.
+ * Template & design, full screen like Kickresume: templates and a Customise tab
+ * (colour, font, size, spacing) on the left, your CV large on the right.
+ * Changes apply straight away; Back, Done or Esc returns to the editor.
  */
 export function TemplateDialog({
   open,
@@ -54,6 +57,26 @@ export function TemplateDialog({
   const [tab, setTab] = useState<Tab>("templates");
   const [filter, setFilter] = useState<Filter>("all");
   const currentRef = useRef<HTMLButtonElement | null>(null);
+  /** Mostly empty CVs preview with sample content so the layout is visible. */
+  const sparse = completeness(data) < 50;
+  const [sample, setSample] = useState(sparse);
+  useEffect(() => {
+    if (open) setSample(completeness(data) < 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
+  }, [open]);
+  const previewData = useMemo(() => {
+    if (!sample) return data;
+    const base = sampleForTemplate(templateId, data.personal.title);
+    return {
+      ...base,
+      fontId: data.fontId,
+      accent: data.accent,
+      typeSize: data.typeSize,
+      spacing: data.spacing,
+      leading: data.leading,
+      personal: { ...base.personal, ...(data.personal.fullName.trim() ? { fullName: data.personal.fullName } : {}) },
+    };
+  }, [sample, data, templateId]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,37 +109,29 @@ export function TemplateDialog({
   const counts = Object.fromEntries(FILTERS.map((item) => [item.id, TEMPLATE_SEO.filter(item.test).length])) as Record<Filter, number>;
 
   return (
-    <div className="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
-      <button type="button" className="picker-scrim" aria-label="Close" onClick={onClose} />
+    <div className="kt" role="dialog" aria-modal="true" aria-labelledby="kt-title">
+      <header className="kt-top">
+        <button type="button" className="kt-back" onClick={onClose}>
+          <span aria-hidden="true">←</span> Back to editor
+        </button>
+        <h2 id="kt-title" className="kt-title">
+          Template &amp; design
+        </h2>
+        <button type="button" className="kt-done" onClick={onClose}>
+          Done
+        </button>
+      </header>
 
-      <div className="picker-panel is-design is-gallery">
-        <header className="picker-head">
-          <div className="picker-head-copy">
-            <h2 id="picker-title">Change design</h2>
-            <p className="picker-head-now">
-              Current template: <strong>{templateName(templateId)}</strong>
-            </p>
-          </div>
-          <button type="button" className="sheet-x picker-x" aria-label="Close" onClick={onClose}>
-            ×
-          </button>
-        </header>
-
-        <section className="picker-view" aria-label="Preview of your CV">
-          <div className="picker-stage">
-            <ResumeView templateId={templateId} data={data} fitPagesInView={!mobile} />
-          </div>
-        </section>
-
-        <section className="picker-side dz-side" aria-label="Design options">
-          <div className="dz-tabs" role="tablist" aria-label="Design options">
+      <div className="kt-body">
+        <aside className="kt-side" aria-label="Design options">
+          <div className="kt-tabs" role="tablist" aria-label="Design options">
             <button
               type="button"
               role="tab"
-              id="dz-tab-templates"
+              id="kt-tab-templates"
               aria-selected={tab === "templates"}
-              aria-controls="dz-panel-templates"
-              className={tab === "templates" ? "dz-tab is-on" : "dz-tab"}
+              aria-controls="kt-panel-templates"
+              className={tab === "templates" ? "kt-tab is-on" : "kt-tab"}
               onClick={() => setTab("templates")}
             >
               Templates
@@ -124,47 +139,46 @@ export function TemplateDialog({
             <button
               type="button"
               role="tab"
-              id="dz-tab-style"
+              id="kt-tab-style"
               aria-selected={tab === "style"}
-              aria-controls="dz-panel-style"
-              className={tab === "style" ? "dz-tab is-on" : "dz-tab"}
+              aria-controls="kt-panel-style"
+              className={tab === "style" ? "kt-tab is-on" : "kt-tab"}
               onClick={() => setTab("style")}
             >
-              Font &amp; style
+              Customise
             </button>
           </div>
 
           {tab === "templates" ? (
-            <div className="dz-panel" role="tabpanel" id="dz-panel-templates" aria-labelledby="dz-tab-templates">
-              <div className="dz-filters" role="group" aria-label="Filter templates">
+            <div className="kt-panel" role="tabpanel" id="kt-panel-templates" aria-labelledby="kt-tab-templates">
+              <div className="kt-chips" role="group" aria-label="Filter templates">
                 {FILTERS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className={filter === item.id ? "dz-chip is-on" : "dz-chip"}
+                    className={filter === item.id ? "kt-chip is-on" : "kt-chip"}
                     aria-pressed={filter === item.id}
                     onClick={() => setFilter(item.id)}
                   >
-                    {item.label}
-                    <span className="dz-chip-count">{counts[item.id]}</span>
+                    {item.label} <span>{counts[item.id]}</span>
                   </button>
                 ))}
               </div>
 
-              <ul className="dz-grid" role="listbox" aria-label="Resume templates">
+              <ul className="kt-grid" role="listbox" aria-label="Resume templates">
                 {shown.map((item, index) => {
                   const current = item.id === templateId;
                   return (
-                    <li key={item.id} className="dz-item">
+                    <li key={item.id}>
                       <button
                         ref={current ? currentRef : undefined}
                         type="button"
                         role="option"
                         aria-selected={current}
-                        className={current ? "dz-card is-current" : "dz-card"}
+                        className={current ? "kt-card is-current" : "kt-card"}
                         onClick={() => onTemplate(item.id)}
                       >
-                        <span className="dz-shot">
+                        <span className="kt-shot">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={templateImagePath(item)}
@@ -176,20 +190,12 @@ export function TemplateDialog({
                             draggable={false}
                           />
                           {current ? (
-                            <span className="dz-check" aria-hidden="true">
+                            <span className="kt-check" aria-hidden="true">
                               <IconCheck />
                             </span>
-                          ) : (
-                            <span className="dz-use" aria-hidden="true">
-                              Use this template
-                            </span>
-                          )}
+                          ) : null}
                         </span>
-                        <span className="dz-name">{item.name}</span>
-                        <span className="dz-meta">
-                          {item.columns === "two" ? "Two columns" : "One column"}
-                          {item.photo ? " · Photo" : ""}
-                        </span>
+                        <span className="kt-name">{item.name}</span>
                       </button>
                     </li>
                   );
@@ -197,28 +203,53 @@ export function TemplateDialog({
               </ul>
             </div>
           ) : (
-            <div className="dz-panel dz-style" role="tabpanel" id="dz-panel-style" aria-labelledby="dz-tab-style">
-              <div className="picker-block" aria-label="Font">
-                <p className="dz-label">Font</p>
+            <div className="kt-panel kt-custom" role="tabpanel" id="kt-panel-style" aria-labelledby="kt-tab-style">
+              <section className="kt-block">
+                <h3>Colour</h3>
+                <AccentSwatches accent={data.accent} onAccent={onAccent} className="picker-colors kt-swatches" />
+              </section>
+              <section className="kt-block">
+                <h3>Font</h3>
                 <div className="picker-fonts picker-fonts-row">
                   <FontPicks value={data.fontId} onChange={onFont} />
                 </div>
-              </div>
-
-              <div className="picker-block" aria-label="Size, spacing and colour">
-                <p className="dz-label">Text size, spacing &amp; colour</p>
-                <TypographyStripPicker
+              </section>
+              <section className="kt-block">
+                <h3>Text size</h3>
+                <TextSizeCircles
                   typeSize={data.typeSize}
-                  spacing={data.spacing}
-                  accent={data.accent}
-                  onTypeSize={(typeSize) => onStyle({ typeSize, spacing: data.spacing, leading: data.leading })}
-                  onSpacing={(spacing) => onStyle({ typeSize: data.typeSize, spacing, leading: data.leading })}
-                  onAccent={onAccent}
+                  onChange={(typeSize) => onStyle({ typeSize, spacing: data.spacing, leading: data.leading })}
                 />
-              </div>
-              <p className="dz-note">Changes apply to your CV straight away. Switching templates keeps everything you wrote.</p>
+              </section>
+              <section className="kt-block">
+                <h3>Spacing</h3>
+                <SpacingCircles
+                  spacing={data.spacing}
+                  onChange={(spacing) => onStyle({ typeSize: data.typeSize, spacing, leading: data.leading })}
+                />
+              </section>
             </div>
           )}
+        </aside>
+
+        <section className="kt-stage" aria-label="Preview of your CV">
+          <div className="kt-stage-bar">
+            <span className="kt-now">
+              {templateName(templateId)}
+            </span>
+            <div className="cvs-sample-bar kt-sample" role="group" aria-label="Preview content">
+              <button type="button" className={!sample ? "is-on" : ""} aria-pressed={!sample} onClick={() => setSample(false)}>
+                My content
+              </button>
+              <button type="button" className={sample ? "is-on" : ""} aria-pressed={sample} onClick={() => setSample(true)}>
+                Sample
+              </button>
+            </div>
+          </div>
+          <div className="kt-paper">
+            <ResumeView templateId={templateId} data={previewData} fitPagesInView={!mobile} />
+          </div>
+          {sample ? <p className="cvs-sample-note">Sample text is only for preview. Your CV is not changed.</p> : null}
         </section>
       </div>
     </div>

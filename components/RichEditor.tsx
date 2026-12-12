@@ -38,8 +38,14 @@ export function RichEditor({
   aside,
   /** When true, action (e.g. Improve) sits under the field instead of in the toolbar — better on mobile. */
   asideBelow = false,
+  hideLabel = false,
+  listOnly = false,
   onChange,
 }: {
+  /** Every line is a bullet (experience descriptions): the list button is hidden and the box starts as a list. */
+  listOnly?: boolean;
+  /** The section heading already names the field; keep the label for screen readers only. */
+  hideLabel?: boolean;
   label: string;
   value: string;
   placeholder?: string;
@@ -95,23 +101,41 @@ export function RichEditor({
         <Tool label="Change case" onClick={toggleCase}>
           <span className="look-case">aA</span>
         </Tool>
-        <div className="look-sep" aria-hidden="true" />
-        <Tool label="Bullet list" onClick={() => run("insertUnorderedList")}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="3" cy="4" r="1.2" />
-            <circle cx="3" cy="8" r="1.2" />
-            <circle cx="3" cy="12" r="1.2" />
-            <path d="M6 4h8M6 8h8M6 12h8" />
-          </svg>
-        </Tool>
+        {!listOnly ? (
+          <>
+            <div className="look-sep" aria-hidden="true" />
+            <Tool label="Bullet list" onClick={() => run("insertUnorderedList")}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="3" cy="4" r="1.2" />
+                <circle cx="3" cy="8" r="1.2" />
+                <circle cx="3" cy="12" r="1.2" />
+                <path d="M6 4h8M6 8h8M6 12h8" />
+              </svg>
+            </Tool>
+          </>
+        ) : null}
         {!asideBelow ? aside : null}
       </div>
       <label className="field is-bare">
-        <span>{label}</span>
+        <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
         <div
           ref={area}
-          className="rich-area"
+          className={listOnly ? "rich-area is-list" : "rich-area"}
           contentEditable
+          onFocus={() => {
+            // An empty description starts as a bullet list, with the caret in the first bullet.
+            const node = area.current;
+            if (!listOnly || !node || node.querySelector("ul") || node.textContent?.trim()) return;
+            node.innerHTML = "<ul><li><br></li></ul>";
+            const item = node.querySelector("li");
+            const selection = window.getSelection();
+            if (!item || !selection) return;
+            const range = document.createRange();
+            range.setStart(item, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }}
           role="textbox"
           aria-label={label}
           data-placeholder={placeholder}

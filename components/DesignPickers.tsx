@@ -48,7 +48,7 @@ function SpacingIcon({ density }: { density: "own" | "tight" | "mid" | "loose" }
   );
 }
 
-function TextSizeCircles({
+export function TextSizeCircles({
   typeSize,
   onChange,
 }: {
@@ -86,7 +86,7 @@ function TextSizeCircles({
   );
 }
 
-function SpacingCircles({
+export function SpacingCircles({
   spacing,
   onChange,
 }: {
@@ -95,7 +95,7 @@ function SpacingCircles({
 }) {
   const active = spaceId(spacing);
   const options: { id: SpaceId; label: string; icon: "own" | "tight" | "mid" | "loose" }[] = [
-    { id: "own", label: "Template default", icon: "own" },
+    { id: "own", label: "Default", icon: "own" },
     { id: "compact", label: "Compact", icon: "tight" },
     { id: "normal", label: "Normal", icon: "mid" },
     { id: "relaxed", label: "Relaxed", icon: "loose" },

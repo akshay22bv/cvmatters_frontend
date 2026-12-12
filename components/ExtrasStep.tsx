@@ -74,7 +74,7 @@ export function ExtrasStep({ data, onData }: { data: ResumeData; onData: (data: 
   const customExtras = extras.filter((extra) => !EXTRA_KINDS.some((kind) => sameTitle(kind.title, extra.title)));
 
   return (
-    <StepCard className="extras-step" title="Anything else to add?" grid={false} plain>
+    <StepCard className="extras-step" title="Extra sections" sub="Optional" grid={false} plain>
       <div className="acc-list">
         {EXTRA_KINDS.map((kind) => {
           const extra = find(kind.title);

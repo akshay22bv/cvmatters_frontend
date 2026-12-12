@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { runAiCommand } from "@/lib/api";
 import type { ResumeData, TemplateId } from "@/lib/types";
-import { IconAiDots, IconArrowUp } from "./icons";
+import { IconAiDots, IconArrowUp, IconX, Spark } from "./icons";
 
 type Snapshot = {
   templateId: TemplateId;
@@ -39,28 +39,28 @@ function recommendationsFor(section: string): RecCard[] {
     id: "summary",
     tone: "blue",
     title: "Write or sharpen summary",
-    desc: "Draft or tighten a crisp, recruiter-ready summary from your role and strengths.",
+    desc: "A short, clear summary from your role.",
     prompt: "Write and polish a concise summary for my CV",
   };
   const expCard: RecCard = {
     id: "experience",
     tone: "pink",
     title: "Strengthen experience bullets",
-    desc: "Lead with stronger action verbs and tighten every bullet point for impact.",
+    desc: "Stronger verbs, tighter bullet points.",
     prompt: "Strengthen and polish my experience bullets",
   };
   const skillsCard: RecCard = {
     id: "skills",
     tone: "green",
     title: "Suggest relevant skills",
-    desc: "Add high-signal skills that match your job title and experience, deduplicated.",
+    desc: "Skills that match your job title.",
     prompt: "Suggest and add relevant skills for my role",
   };
   const designCard: RecCard = {
     id: "design",
     tone: "amber",
     title: "Style, color & 1-page fit",
-    desc: "Tune accent color, font, alignment, and spacing so your CV looks balanced.",
+    desc: "Colour, font and fit on one page.",
     prompt: "Change accent color to royal blue and fit resume cleanly on 1 page",
   };
 
@@ -86,7 +86,7 @@ function recommendationsFor(section: string): RecCard[] {
         id: "edu-order",
         tone: "blue",
         title: "Highlight education first",
-        desc: "Move Education above Experience to showcase your degree near the top.",
+        desc: "Show your degree near the top.",
         prompt: "Move education above experience",
       },
       expCard,
@@ -100,7 +100,7 @@ function recommendationsFor(section: string): RecCard[] {
         id: "tailor",
         tone: "blue",
         title: "Tailor CV to this job post",
-        desc: "Align your summary and experience bullets with the target job description.",
+        desc: "Match your CV to the job post.",
         prompt: "Tailor my summary and experience bullets to this job description",
       },
       skillsCard,
@@ -114,21 +114,21 @@ function recommendationsFor(section: string): RecCard[] {
         id: "add-cert",
         tone: "blue",
         title: "Add certifications section",
-        desc: "Create a Certifications block and list credentials you name.",
+        desc: "List courses and certificates.",
         prompt: "Add a Certifications section to my CV",
       },
       {
         id: "add-projects",
         tone: "pink",
         title: "Add projects section",
-        desc: "Start a Projects section with bullet-style lines for key work.",
+        desc: "Show your best projects.",
         prompt: "Add a Projects section with bullet points for my top projects",
       },
       {
         id: "add-custom",
         tone: "green",
         title: "Add a custom section",
-        desc: "Volunteer work, publications, languages — any titled extra block.",
+        desc: "Volunteering, publications and more.",
         prompt: "Add a new section called Volunteer experience to my CV",
       },
       designCard,
@@ -172,6 +172,18 @@ function followupsFor(lastUserPrompt: string) {
   ];
 }
 
+const SECTION_NAMES: Record<string, string> = {
+  details: "Details",
+  bio: "Summary",
+  experience: "Experience",
+  education: "Education",
+  skills: "Skills",
+  extras: "Extra sections",
+  publish: "Publish",
+  compare: "Download",
+  job: "Job post",
+};
+
 const UNDO_PROMPT = /^\s*(?:please\s+)?(?:undo|revert|rever|roll\s*back|go\s+back)\b(?:\s+(?:the|that|this|my|last|your|all|changes?|change|edit|edits|in|on|to|cv|resume|it|please)\b)*[\s.!]*$/i;
 
 const THINKING_STEPS = ["Thinking", "Reading your CV", "Making the changes", "Almost done"];
@@ -184,11 +196,11 @@ function AiThinking() {
     return () => window.clearInterval(timer);
   }, []);
   return (
-    <div className="ai-msg is-assistant is-thinking" role="status" aria-live="polite">
-      <span className="ai-msg-avatar is-loading" aria-hidden="true">
-        <IconAiDots size={14} />
+    <div className="cva-msg is-assistant is-thinking" role="status" aria-live="polite">
+      <span className="cva-avatar is-loading" aria-hidden="true">
+        <IconAiDots size={12} />
       </span>
-      <div className="ai-msg-body">
+      <div className="cva-bubble">
         <p className="ai-shimmer" key={step}>
           {THINKING_STEPS[step]}…
         </p>
@@ -328,149 +340,128 @@ export function CvAiDrawer({
   const recs = recommendationsFor(section);
   const showingHome = showRecs || messages.length === 0;
 
+  const followups = followupsFor([...messages].reverse().find((m) => m.role === "user")?.text || "");
+
   return (
-    <div className="ai-drawer-wrap" role="presentation">
-      <button type="button" className="ai-drawer-scrim" aria-label="Close AI assistant" onClick={onClose} />
-      <aside className="ai-drawer" role="dialog" aria-label="Ask AI assistant">
-        <div className="ai-drawer-top">
+    <div className="cva-wrap" role="presentation">
+      <button type="button" className="cva-scrim" aria-label="Close AI assistant" onClick={onClose} />
+      <aside className="cva" role="dialog" aria-label="AI assistant">
+        <header className="cva-head">
+          <span className="cva-badge" aria-hidden="true">
+            <IconAiDots size={16} />
+          </span>
+          <div className="cva-head-copy">
+            <strong>AI assistant</strong>
+            <span>Working on: {SECTION_NAMES[section] || "Your CV"}</span>
+          </div>
           {!showingHome ? (
-            <button type="button" className="ai-drawer-back" onClick={() => setShowRecs(true)}>
-              ← Recommended
+            <button type="button" className="cva-head-btn" onClick={() => setShowRecs(true)}>
+              Suggestions
             </button>
-          ) : (
-            <span />
-          )}
-          <button type="button" className="sheet-x" aria-label="Close AI assistant" onClick={onClose}>
-            ×
+          ) : null}
+          <button type="button" className="cva-x" aria-label="Close AI assistant" onClick={onClose}>
+            <IconX />
           </button>
-        </div>
+        </header>
 
-        <div className="ai-drawer-scroll" ref={scrollRef}>
+        <div className="cva-scroll" ref={scrollRef}>
           {showingHome ? (
-            <div className="ai-drawer-home">
-              <h2 className="ai-drawer-greet">
-                {firstName ? (
-                  <>
-                    <strong>{firstName},</strong> let me know if I can help with anything.
-                  </>
-                ) : (
-                  <>
-                    <strong>Let me know</strong> if I can help with anything.
-                  </>
-                )}
-              </h2>
-
-              <p className="ai-drawer-label">Recommended</p>
-              <div className="ai-rec-list">
+            <div className="cva-home">
+              <h2 className="cva-greet">{firstName ? `Hi ${firstName}, how can I help?` : "How can I help?"}</h2>
+              <p className="cva-lead">Pick a suggestion or type what you want. I edit your CV directly, and you can undo any change.</p>
+              <div className="cva-recs">
                 {recs.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className="ai-rec-item"
+                    className={`cva-rec is-${item.tone}`}
                     disabled={busy}
                     onClick={() => void send(item.prompt)}
                   >
-                    <span className="ai-rec-copy">
+                    <span className="cva-rec-icon" aria-hidden="true">
+                      <Spark />
+                    </span>
+                    <span className="cva-rec-copy">
                       <strong>{item.title}</strong>
                       <span>{item.desc}</span>
+                    </span>
+                    <span className="cva-rec-go" aria-hidden="true">
+                      →
                     </span>
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="ai-thread">
+            <div className="cva-thread">
               {messages.map((msg) => (
-                <div key={msg.id} className={`ai-msg is-${msg.role}${msg.error ? " is-error" : ""}`}>
-                  {msg.role === "assistant" && (
-                    <span className="ai-msg-avatar" aria-hidden="true">
-                      <IconAiDots size={14} />
+                <div key={msg.id} className={`cva-msg is-${msg.role}${msg.error ? " is-error" : ""}`}>
+                  {msg.role === "assistant" ? (
+                    <span className="cva-avatar" aria-hidden="true">
+                      <IconAiDots size={12} />
                     </span>
-                  )}
-                  <div className="ai-msg-body">
+                  ) : null}
+                  <div className="cva-bubble">
                     <p>{msg.text}</p>
-                    {msg.undoSnapshot && (
-                      <div className="ai-msg-acts">
-                        <button
-                          type="button"
-                          className="ai-msg-undo"
-                          disabled={msg.undone}
-                          onClick={() => undoMessage(msg.id)}
-                        >
-                          {msg.undone ? "Reverted" : "Undo change"}
-                        </button>
-                      </div>
-                    )}
+                    {msg.undoSnapshot ? (
+                      <button
+                        type="button"
+                        className="cva-undo"
+                        disabled={msg.undone}
+                        onClick={() => undoMessage(msg.id)}
+                      >
+                        {msg.undone ? "Change undone" : "↶ Undo this change"}
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               ))}
 
-              {busy && <AiThinking />}
-
-              {!busy && (
-                <div className="ai-followups" aria-label="Quick follow-ups">
-                  {followupsFor([...messages].reverse().find((m) => m.role === "user")?.text || "").map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      className="ai-followup-chip"
-                      onClick={() => void send(chip.prompt)}
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {busy ? <AiThinking /> : null}
             </div>
           )}
         </div>
 
-        <div className="ai-drawer-foot">
+        <footer className="cva-foot">
+          {!showingHome && !busy ? (
+            <div className="cva-chips" aria-label="Quick follow-ups">
+              {followups.map((chip) => (
+                <button key={chip.label} type="button" className="cva-chip" onClick={() => void send(chip.prompt)}>
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <form
-            className="ai-composer"
+            className="cva-composer"
             onSubmit={(event) => {
               event.preventDefault();
               void send();
             }}
           >
-            {/* Grows with the text (pasted job posts, long prompts), then scrolls. */}
-            <div className="ai-composer-box" onClick={() => inputRef.current?.focus()}>
-              <textarea
-                ref={inputRef}
-                className="ai-composer-input"
-                rows={1}
-                value={query}
-                disabled={busy}
-                placeholder="Ask anything, or paste a job post"
-                aria-label="Ask AI anything about your CV"
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  // Enter sends; Shift+Enter adds a line. Leave IME composition alone.
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    void send();
-                  }
-                }}
-              />
-              <div className="ai-composer-row">
-                {query.length > 140 ? (
-                  <span className="ai-composer-hint" aria-hidden="true">
-                    {query.length.toLocaleString()} characters
-                  </span>
-                ) : null}
-                <button
-                  type="submit"
-                  className="ai-composer-send"
-                  disabled={busy || !query.trim()}
-                  aria-label="Send"
-                >
-                  {busy ? <span className="ai-composer-spin" aria-hidden="true" /> : <IconArrowUp />}
-                </button>
-              </div>
-            </div>
+            <textarea
+              ref={inputRef}
+              className="cva-input"
+              rows={1}
+              value={query}
+              disabled={busy}
+              placeholder="Ask anything, or paste a job post…"
+              aria-label="Ask AI anything about your CV"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                // Enter sends; Shift+Enter adds a line. Leave IME composition alone.
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+            />
+            <button type="submit" className="cva-send" disabled={busy || !query.trim()} aria-label="Send">
+              {busy ? <span className="ai-composer-spin" aria-hidden="true" /> : <IconArrowUp />}
+            </button>
           </form>
-          <p className="ai-drawer-note">You are interacting with an AI assistant · Undo anytime.</p>
-        </div>
+          <p className="cva-note">AI can make mistakes. Check changes before you download.</p>
+        </footer>
       </aside>
     </div>
   );

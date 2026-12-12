@@ -14,8 +14,11 @@ export function StepCard({
   children,
   grid = true,
   plain = false,
+  tip = false,
   className,
 }: {
+  /** Show `sub` as a practical tip (light green note) instead of plain grey text. */
+  tip?: boolean;
   title?: ReactNode;
   sub?: string;
   aside?: ReactNode;
@@ -33,7 +36,7 @@ export function StepCard({
         <header className="card-head">
           <div>
             {title != null ? <h1>{title}</h1> : null}
-            {sub ? <p>{sub}</p> : null}
+            {sub ? <p className={tip ? "cvs-tip" : undefined}>{sub}</p> : null}
           </div>
           {aside}
         </header>

@@ -1,11 +1,27 @@
 import type { MetadataRoute } from "next";
 import { fetchBlogPosts } from "@/lib/blog";
+import { publicResumePath } from "@/lib/paths";
 import { siteUrl } from "@/lib/site";
 import { TEMPLATE_SEO, templateImagePath, templatePagePath } from "@/lib/templateSeo";
 
+type PublishedCv = { slug: string; updatedAt?: string };
+
+/** Published CVs at cvmatters.net/<slug>. An empty list if the API is down, so the sitemap still builds. */
+async function fetchPublishedCvs(): Promise<PublishedCv[]> {
+  const origin = process.env.BACKEND_ORIGIN || "http://127.0.0.1:4000";
+  try {
+    const response = await fetch(`${origin}/api/sitemap/resumes`, { next: { revalidate: 600 } });
+    if (!response.ok) return [];
+    const rows = (await response.json()) as PublishedCv[];
+    return Array.isArray(rows) ? rows.filter((row) => typeof row?.slug === "string" && row.slug) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const posts = await fetchBlogPosts();
+  const [posts, cvs] = await Promise.all([fetchBlogPosts(), fetchPublishedCvs()]);
   return [
     {
       url: siteUrl("/"),
@@ -35,12 +51,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       images: [siteUrl(templateImagePath(item))],
     })),
-    {
-      url: siteUrl("/help"),
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
     {
       url: siteUrl("/blog"),
       lastModified: now,
@@ -76,6 +86,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(post.updatedAt || post.publishedAt || now),
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    ...cvs.map((cv) => ({
+      url: siteUrl(publicResumePath(encodeURIComponent(cv.slug))),
+      lastModified: cv.updatedAt ? new Date(cv.updatedAt) : now,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
     })),
   ];
 }

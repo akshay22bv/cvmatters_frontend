@@ -79,7 +79,7 @@ export const STEPS = [
  * The order the builder walks: the five sections every resume needs, then the
  * optional extras, then the two things you do with a finished resume.
  */
-export const FLOW = ["details", "bio", "experience", "education", "skills", "extras", "job", "compare"] as const;
+export const FLOW = ["details", "bio", "experience", "education", "skills", "extras", "publish", "job", "compare"] as const;
 
 /** Sections offered on the extras step, in the order they are suggested. */
 export const EXTRA_KINDS: { id: string; title: string; pick?: boolean }[] = [

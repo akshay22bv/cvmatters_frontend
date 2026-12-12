@@ -6,7 +6,6 @@ import {
   TEMPLATE_IMAGE_H,
   TEMPLATE_IMAGE_W,
   templateImagePath,
-  templatePagePath,
   templateSeoById,
 } from "@/lib/templateSeo";
 import { GalleryResumeThumb } from "./GalleryResumeThumb";
@@ -63,18 +62,13 @@ export function LandingTemplateGallery({
                 </button>
                 <figcaption className="home-tpl-caption">
                   <strong>{name}</strong>
-                  <span>{seo?.description || item.blurb}</span>
                 </figcaption>
               </figure>
+              {/* Touch / small screens only — desktop uses the hover pill on the image. */}
               <div className="home-tpl-actions">
                 <button type="button" className="home-tpl-use" disabled={busy} onClick={() => onPick(item.id)}>
                   Use this template
                 </button>
-                {seo ? (
-                  <Link className="home-tpl-more" href={templatePagePath(seo)}>
-                    Details
-                  </Link>
-                ) : null}
               </div>
             </li>
           );
