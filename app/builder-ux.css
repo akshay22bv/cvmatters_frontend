@@ -2162,3 +2162,98 @@
     padding-bottom: 72px;
   }
 }
+
+/* Phone header: undo / redo / save dot where Ask AI used to be. */
+.slice-mobile-tools {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.slice-mobile-tools .cvs-history-btn {
+  width: 34px;
+  height: 34px;
+}
+
+/* Just the coloured dot on phones; the word is in its tooltip and read aloud. */
+.slice-mobile-tools .cvs-save {
+  gap: 0;
+  padding: 0 6px 0 4px;
+  font-size: 0;
+}
+
+/*
+ * CV builder: no label above each field; the placeholder names it instead.
+ * Labels stay in the page (visually hidden) so screen readers still read them.
+ */
+.fld-ph .fld-top,
+.fld-ph .kx-desc > .block-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fld-ph .fld {
+  gap: 0;
+}
+
+/* Without labels a group divider reads like an empty field, so groups just stack. */
+.fld-ph .step-group + .step-group {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Download step: drag to reorder sections. */
+.finish-check-item {
+  position: relative;
+  transition: transform 0.18s var(--ease-out, ease-out);
+}
+
+/* Dragging never selects the row's text. */
+.finish-check-item.is-movable,
+.finish-checks.is-sorting {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.finish-checks.is-sorting,
+.finish-checks.is-sorting * {
+  cursor: grabbing !important;
+}
+
+/* The row in your hand: lifted, follows the pointer with no lag. */
+.finish-check-item.is-dragging {
+  z-index: 3;
+  opacity: 1;
+  transition: none;
+}
+
+.finish-check-item.is-dragging .finish-check {
+  border-color: var(--accent);
+  background: var(--white);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
+  transform: scale(1.015);
+}
+
+.finish-check-item.is-dragging .finish-check-grip {
+  color: var(--accent);
+}
+
+/* Other rows stay calm while one is moving. */
+.finish-checks.is-sorting .finish-check-item:not(.is-dragging) .finish-check {
+  box-shadow: none;
+  border-color: var(--line);
+}
+
+.finish-check-grip {
+  touch-action: none;
+}

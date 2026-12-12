@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { IconAiDots, IconCheck, IconChevronLeft, IconChevronRight, IconCreate, IconDownload, IconEye, IconMenu, IconOpenBook, IconPalette, IconRedo, IconSpinner, IconUndo, IconUser, Logo } from "./icons";
 import { CV_STEPS, SECTIONS, sectionFilled, sectionTally, stepDone } from "./SideNav";
 import { completeness } from "@/lib/progress";
@@ -103,10 +103,13 @@ export function CvMobileChrome({
   /** Opens design / template picker (palette icon). Pass from CV builder and examples. */
   onOpenDesign,
   onAskAi,
+  tools,
   stepIndex = -1,
   stepCount = 0,
 }: {
   panel: PanelId | null;
+  /** Right side of the header (undo / redo / save state in the CV builder). Replaces the Ask AI button. */
+  tools?: ReactNode;
   sectionTitle?: string;
   /** 0-based position in the phone step order; -1 hides the step bar. */
   stepIndex?: number;
@@ -152,7 +155,9 @@ export function CvMobileChrome({
           ) : null}
           {title}
         </span>
-        {onAskAi ? (
+        {tools ? (
+          <span className="slice-mobile-tools">{tools}</span>
+        ) : onAskAi ? (
           <button type="button" className="slice-mobile-ai" onClick={onAskAi} aria-label="Ask AI">
             <IconAiDots size={15} />
             <span>Ask AI</span>
@@ -270,10 +275,13 @@ export function SliceContinue({
 export function SliceViewCv({
   onPreview,
   onDesign,
+  onAi,
   showPreview = true,
 }: {
   onPreview: () => void;
   onDesign: () => void;
+  /** Phones: AI assistant button beside Design. */
+  onAi?: () => void;
   showPreview?: boolean;
 }) {
   return (
@@ -288,6 +296,12 @@ export function SliceViewCv({
         <IconPalette />
         <span className="slice-round-label" aria-hidden="true">Design</span>
       </button>
+      {onAi ? (
+        <button type="button" className="slice-round has-label slice-ai" aria-label="AI assistant" onClick={onAi}>
+          <IconAiDots size={16} />
+          <span className="slice-round-label" aria-hidden="true">AI</span>
+        </button>
+      ) : null}
     </div>
   );
 }

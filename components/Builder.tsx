@@ -22,13 +22,15 @@ import { CvMobileChrome, CvPreviewFab, CvTopBar, SliceBack, SliceContinue, Slice
 import { CV_STEPS, stepIndexOf } from "./SideNav";
 import { TemplateDialog } from "./TemplateDialog";
 import { MyWebsiteCard } from "./MyWebsiteCard";
+import { PlaceholderLabels } from "./Field";
+import { useRowSort } from "@/lib/useRowSort";
 import { IconAiDots, IconArrowUp, IconCheck, IconDownload, IconOpenBook, IconPalette, IconRedo, IconSpinner, IconUndo } from "./icons";
 import { adjustResume, ensureResume, importResume, improveText, loadMine, loadRatings, readJobLink, updateResume } from "@/lib/api";
 import { blank, resumeTextExport, sampleForTemplate } from "@/lib/content";
 import { siteUrl } from "@/lib/site";
 import { loginPath, panelPath, pathToView, publicResumePath } from "@/lib/paths";
 import { checkpoints, completeness } from "@/lib/progress";
-import { isBodySectionId, moveSectionOrder, resolveSectionOrder, sectionOnCv, toggleHiddenSection, type BodySectionId } from "@/lib/sectionOrder";
+import { isBodySectionId, resolveSectionOrder, sectionOnCv, toggleHiddenSection, type BodySectionId } from "@/lib/sectionOrder";
 import { stepErrors } from "@/lib/validate";
 import { useAccount } from "@/lib/useAccount";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -101,10 +103,6 @@ export default function Builder() {
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [aiNote, setAiNote] = useState("");
-  const [dragSection, setDragSection] = useState<BodySectionId | null>(null);
-  const [dropSection, setDropSection] = useState<BodySectionId | null>(null);
-  const dragSectionRef = useRef<BodySectionId | null>(null);
-  const dropSectionRef = useRef<BodySectionId | null>(null);
   const [picked, setPicked] = useState<{ section: PanelId; focusId?: string; tick: number } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -150,6 +148,15 @@ export default function Builder() {
   const patch = (next: Partial<Snapshot>) => {
     setSnapshot((current) => ({ ...current, ...next }));
   };
+
+  /** Download step: drag sections into the order they print. Off-page sections keep their slots. */
+  const sort = useRowSort((ids) => {
+    const listed = ids.filter(isBodySectionId);
+    const slots = new Set(listed);
+    let next = 0;
+    const order = resolveSectionOrder(live.current.data).map((id) => (slots.has(id) ? listed[next++] : id));
+    patch({ data: { ...live.current.data, sectionOrder: order } });
+  });
 
   const applyRecord = (record: ResumeRecord) => {
     booted.current = false;
@@ -766,6 +773,40 @@ export default function Builder() {
               setTemplatesOpen(true);
             }}
             onAskAi={() => setAiOpen(true)}
+            tools={
+              stepIndex >= 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="cvs-history-btn"
+                    aria-label="Undo"
+                    disabled={!history.current.past.length}
+                    onClick={undo}
+                  >
+                    <IconUndo />
+                  </button>
+                  <button
+                    type="button"
+                    className="cvs-history-btn"
+                    aria-label="Redo"
+                    disabled={!history.current.future.length}
+                    onClick={redo}
+                  >
+                    <IconRedo />
+                  </button>
+                  {saveState === "saving" || saveState === "saved" || saveState === "error" ? (
+                    <span
+                      className={`cvs-save is-${saveState}`}
+                      role="status"
+                      aria-live="polite"
+                      title={saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Saved"}
+                    >
+                      {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Saved"}
+                    </span>
+                  ) : null}
+                </>
+              ) : undefined
+            }
             sectionTitle={panel === "job" ? "Job post" : CV_STEPS[stepIndex]?.title}
             stepIndex={stepIndex}
             stepCount={CV_STEPS.length}
@@ -780,288 +821,241 @@ export default function Builder() {
               swipeRef.current = null;
             }}
           >
-            <div className="work-inner">
-              {stepIndex >= 0 ? (
-                <div className="cvs-lead">
-                  <span className="cvs-history" role="group" aria-label="Undo and redo">
-                    <button
-                      type="button"
-                      className="cvs-history-btn"
-                      aria-label="Undo"
-                      disabled={!history.current.past.length}
-                      onClick={undo}
-                    >
-                      <IconUndo />
-                    </button>
-                    <button
-                      type="button"
-                      className="cvs-history-btn"
-                      aria-label="Redo"
-                      disabled={!history.current.future.length}
-                      onClick={redo}
-                    >
-                      <IconRedo />
-                    </button>
-                  </span>
-                  {saveState === "saving" || saveState === "saved" || saveState === "error" ? (
-                    <span className={`cvs-save is-${saveState}`} role="status" aria-live="polite">
-                      {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Saved"}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-              {error && <p className="form-alert">{error}</p>}
-              {aiNote && <p className="form-alert">{aiNote}</p>}
+            <PlaceholderLabels.Provider value>
+              <div className="work-inner fld-ph">
+                {error && <p className="form-alert">{error}</p>}
+                {aiNote && <p className="form-alert">{aiNote}</p>}
 
-              {shown.includes("details") && (
-                <div data-panel="details" className="cvs-panel">
-                <DetailsStep
-                  data={snapshot.data}
-                  templateId={snapshot.templateId}
-                  errors={errors}
-                  onData={(data) => patch({ data })}
-                />
-                </div>
-              )}
-              {shown.includes("bio") && (
-                <div data-panel="bio" className="cvs-panel">
-                  <BioStep data={snapshot.data} onData={(data) => patch({ data })} onImprove={onImprove} improving={improving} />
-                </div>
-              )}
-              {shown.includes("experience") && (
-                <div data-panel="experience" className="cvs-panel">
-                <ExperienceStep
-                  data={snapshot.data}
-                  onData={(data) => patch({ data })}
-                  onImprove={onImprove}
-                  improving={improving}
-                  errors={errors}
-                  focusId={picked?.section === "experience" ? picked.focusId : undefined}
-                  focusTick={picked?.tick}
-                />
-                </div>
-              )}
-              {shown.includes("education") && (
-                <div data-panel="education" className="cvs-panel">
-                <EducationStep
-                  data={snapshot.data}
-                  onData={(data) => patch({ data })}
-                  errors={errors}
-                  focusId={picked?.section === "education" ? picked.focusId : undefined}
-                  focusTick={picked?.tick}
-                />
-                </div>
-              )}
-              {shown.includes("skills") && (
-                <div data-panel="skills" className="cvs-panel">
-                  <SkillsStep data={snapshot.data} onData={(data) => patch({ data })} />
-                </div>
-              )}
-
-              {shown.includes("extras") && (
-                <div data-panel="extras" className="cvs-panel">
-                  <ExtrasStep data={snapshot.data} onData={(data) => patch({ data })} />
-                </div>
-              )}
-
-              {shown.includes("publish") && (
-                <div className="cvs-panel cvs-publish" data-panel="publish">
-                  <header className="finish-head">
-                    <h1>Publish</h1>
-                  </header>
-                  <MyWebsiteCard
-                    resumeId={snapshot.id}
-                    ownerKey={owner.current}
-                    signedIn={Boolean(account.user)}
-                    slug={snapshot.slug}
-                    isPublic={snapshot.isPublic}
-                    fullName={snapshot.data.personal.fullName}
-                    beforeSave={flush}
-                    onSaved={({ slug, isPublic }) => {
-                      patch({ slug, isPublic });
-                      live.current = { ...live.current, slug, isPublic };
-                    }}
-                    onSignIn={() => goToLogin(authReturnPath)}
+                {shown.includes("details") && (
+                  <div data-panel="details" className="cvs-panel">
+                  <DetailsStep
+                    data={snapshot.data}
+                    templateId={snapshot.templateId}
+                    errors={errors}
+                    onData={(data) => patch({ data })}
                   />
-                  <p className="cvs-publish-skip">Optional. You can skip this and publish later from here or your Profile.</p>
-                </div>
-              )}
-
-              {shown.includes("compare") && (
-                <div className="finish-panel cvs-panel" data-panel="compare">
-                  <header className="finish-head">
-                    <h1>Download</h1>
-                  </header>
-
-                  <div className="finish-sheet">
-                    <div className="finish-meter" aria-label={`${completeness(snapshot.data)} percent complete`}>
-                      <div className="finish-meter-top">
-                        <strong>{completeness(snapshot.data)}%</strong>
-                        <span>sections ready</span>
-                      </div>
-                      <div className="finish-meter-track">
-                        <i style={{ width: `${completeness(snapshot.data)}%` }} />
-                      </div>
-                    </div>
-
-                    <ul className="finish-checks">
-                      {checkpoints(snapshot.data).map((mark) => {
-                        const sectionId = isBodySectionId(mark.id) ? mark.id : null;
-                        const onCv = sectionId ? sectionOnCv(snapshot.data, sectionId) : true;
-                        const dragging = !!sectionId && dragSection === sectionId;
-                        const over = !!sectionId && dropSection === sectionId && !!dragSection && dragSection !== sectionId;
-                        return (
-                          <li
-                            key={mark.id}
-                            data-section-id={sectionId || undefined}
-                            className={[
-                              "finish-check-item",
-                              dragging ? "is-dragging" : "",
-                              over ? "is-over" : "",
-                              sectionId ? "is-movable" : "",
-                              sectionId && !onCv ? "is-off" : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" ")}
-                          >
-                            <div className={mark.done ? "finish-check is-done" : "finish-check"}>
-                              {sectionId && onCv ? (
-                                <button
-                                  type="button"
-                                  className="finish-check-grip"
-                                  aria-label={`Drag to reorder ${mark.label}`}
-                                  onPointerDown={(event) => {
-                                    event.preventDefault();
-                                    event.currentTarget.setPointerCapture(event.pointerId);
-                                    dragSectionRef.current = sectionId;
-                                    dropSectionRef.current = null;
-                                    setDragSection(sectionId);
-                                    setDropSection(null);
-                                  }}
-                                  onPointerMove={(event) => {
-                                    const from = dragSectionRef.current;
-                                    if (!from) return;
-                                    const hit = document.elementFromPoint(event.clientX, event.clientY);
-                                    const row = hit?.closest("[data-section-id]");
-                                    const overId = row?.getAttribute("data-section-id");
-                                    if (overId && isBodySectionId(overId) && overId !== from && sectionOnCv(live.current.data, overId)) {
-                                      if (dropSectionRef.current !== overId) {
-                                        dropSectionRef.current = overId;
-                                        setDropSection(overId);
-                                      }
-                                    }
-                                  }}
-                                  onPointerUp={() => {
-                                    const from = dragSectionRef.current;
-                                    const to = dropSectionRef.current;
-                                    if (from && to && from !== to) {
-                                      const order = resolveSectionOrder(live.current.data);
-                                      patch({
-                                        data: {
-                                          ...live.current.data,
-                                          sectionOrder: moveSectionOrder(order, from, to),
-                                        },
-                                      });
-                                    }
-                                    dragSectionRef.current = null;
-                                    dropSectionRef.current = null;
-                                    setDragSection(null);
-                                    setDropSection(null);
-                                  }}
-                                  onPointerCancel={() => {
-                                    dragSectionRef.current = null;
-                                    dropSectionRef.current = null;
-                                    setDragSection(null);
-                                    setDropSection(null);
-                                  }}
-                                >
-                                  <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
-                                    <circle cx="2.5" cy="2.5" r="1.2" />
-                                    <circle cx="7.5" cy="2.5" r="1.2" />
-                                    <circle cx="2.5" cy="8" r="1.2" />
-                                    <circle cx="7.5" cy="8" r="1.2" />
-                                    <circle cx="2.5" cy="13.5" r="1.2" />
-                                    <circle cx="7.5" cy="13.5" r="1.2" />
-                                  </svg>
-                                </button>
-                              ) : (
-                                <span className="finish-check-grip is-locked" aria-hidden="true" />
-                              )}
-                              {sectionId ? (
-                                <label className="finish-check-include" onClick={(event) => event.stopPropagation()}>
-                                  <input
-                                    type="checkbox"
-                                    checked={onCv}
-                                    aria-label={`Include ${mark.label} on CV`}
-                                    onChange={() =>
-                                      patch({
-                                        data: {
-                                          ...snapshot.data,
-                                          hiddenSections: toggleHiddenSection(snapshot.data, sectionId),
-                                        },
-                                      })
-                                    }
-                                  />
-                                  <span aria-hidden="true" />
-                                </label>
-                              ) : (
-                                <span className="finish-check-mark" aria-hidden="true">
-                                  {mark.done ? "✓" : ""}
-                                </span>
-                              )}
-                              <button type="button" className="finish-check-main" onClick={() => goPanel(mark.id)}>
-                                <span className="finish-check-copy">
-                                  <strong>{mark.label}</strong>
-                                  <em>{onCv ? mark.tally : "Off the page"}</em>
-                                </span>
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    <button type="button" className="finish-get" disabled={downloading} aria-busy={downloading || undefined} onClick={() => requestPdf("download")}>
-                      {downloading ? <IconSpinner /> : <IconDownload />}
-                      {downloading ? "Building PDF…" : account.entitlement.canDownload ? "Download PDF" : "Unlock PDF"}
-                    </button>
-
-                    {pdfError ? <p className="look-bad">{pdfError}</p> : null}
                   </div>
+                )}
+                {shown.includes("bio") && (
+                  <div data-panel="bio" className="cvs-panel">
+                    <BioStep data={snapshot.data} onData={(data) => patch({ data })} onImprove={onImprove} improving={improving} />
+                  </div>
+                )}
+                {shown.includes("experience") && (
+                  <div data-panel="experience" className="cvs-panel">
+                  <ExperienceStep
+                    data={snapshot.data}
+                    onData={(data) => patch({ data })}
+                    onImprove={onImprove}
+                    improving={improving}
+                    errors={errors}
+                    focusId={picked?.section === "experience" ? picked.focusId : undefined}
+                    focusTick={picked?.tick}
+                  />
+                  </div>
+                )}
+                {shown.includes("education") && (
+                  <div data-panel="education" className="cvs-panel">
+                  <EducationStep
+                    data={snapshot.data}
+                    onData={(data) => patch({ data })}
+                    errors={errors}
+                    focusId={picked?.section === "education" ? picked.focusId : undefined}
+                    focusTick={picked?.tick}
+                  />
+                  </div>
+                )}
+                {shown.includes("skills") && (
+                  <div data-panel="skills" className="cvs-panel">
+                    <SkillsStep data={snapshot.data} onData={(data) => patch({ data })} />
+                  </div>
+                )}
 
-                  <section className="cvs-more" aria-labelledby="cvs-more-title">
-                    <h2 id="cvs-more-title">More options</h2>
-                    <div className="cvs-more-row">
-                      <div className="cvs-more-copy">
-                        <strong>Copy as plain text</strong>
-                        <span>For job portals and forms that ask you to paste your CV. The design is not included.</span>
+                {shown.includes("extras") && (
+                  <div data-panel="extras" className="cvs-panel">
+                    <ExtrasStep data={snapshot.data} onData={(data) => patch({ data })} />
+                  </div>
+                )}
+
+                {shown.includes("publish") && (
+                  <div className="cvs-panel cvs-publish" data-panel="publish">
+                    <header className="finish-head">
+                      <h1>Publish</h1>
+                    </header>
+                    <MyWebsiteCard
+                      resumeId={snapshot.id}
+                      ownerKey={owner.current}
+                      signedIn={Boolean(account.user)}
+                      slug={snapshot.slug}
+                      isPublic={snapshot.isPublic}
+                      fullName={snapshot.data.personal.fullName}
+                      beforeSave={flush}
+                      onSaved={({ slug, isPublic }) => {
+                        patch({ slug, isPublic });
+                        live.current = { ...live.current, slug, isPublic };
+                      }}
+                      onSignIn={() => goToLogin(authReturnPath)}
+                    />
+                    <p className="cvs-publish-skip">Optional. You can skip this and publish later from here or your Profile.</p>
+                  </div>
+                )}
+
+                {shown.includes("compare") && (
+                  <div className="finish-panel cvs-panel" data-panel="compare">
+                    <header className="finish-head">
+                      <h1>Download</h1>
+                    </header>
+
+                    <div className="finish-sheet">
+                      <div className="finish-meter" aria-label={`${completeness(snapshot.data)} percent complete`}>
+                        <div className="finish-meter-top">
+                          <strong>{completeness(snapshot.data)}%</strong>
+                          <span>sections ready</span>
+                        </div>
+                        <div className="finish-meter-track">
+                          <i style={{ width: `${completeness(snapshot.data)}%` }} />
+                        </div>
                       </div>
-                      <button type="button" className="cvs-more-btn" onClick={() => void copyText()}>
-                        {copied === "done" ? (
-                          <>
-                            <IconCheck /> Copied
-                          </>
-                        ) : copied === "error" ? (
-                          "Couldn't copy"
-                        ) : (
-                          "Copy text"
-                        )}
-                      </button>
-                    </div>
-                  </section>
-                </div>
-              )}
 
-              {shown.includes("job") && (
-                <JobStep
-                  data={snapshot.data}
-                  jobDescription={snapshot.jobDescription}
-                  onJob={(jobDescription) => patch({ jobDescription })}
-                  onAdjust={onAdjust}
-                  adjusting={adjusting}
-                />
-              )}
-            </div>
+                      <ul className={sort.drag ? "finish-checks is-sorting" : "finish-checks"} data-sort-list>
+                        {(() => {
+                          let sortIndex = -1;
+                          return checkpoints(snapshot.data).map((mark) => {
+                            const sectionId = isBodySectionId(mark.id) ? mark.id : null;
+                            const onCv = sectionId ? sectionOnCv(snapshot.data, sectionId) : true;
+                            if (sectionId) sortIndex += 1;
+                            const shift = sectionId ? sort.offset(sectionId, sortIndex) : 0;
+                            const dragging = !!sectionId && sort.drag?.id === sectionId;
+                            const canMove = !!sectionId && onCv;
+                            return (
+                              <li
+                                key={mark.id}
+                                data-sort-id={sectionId || undefined}
+                                className={[
+                                  "finish-check-item",
+                                  dragging ? "is-dragging" : "",
+                                  canMove ? "is-movable" : "",
+                                  sectionId && !onCv ? "is-off" : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                                style={shift ? { transform: `translateY(${shift}px)` } : undefined}
+                                onPointerDown={(event) => {
+                                  if (!canMove || (event.target as HTMLElement).closest(".finish-check-include")) return;
+                                  sort.start(event, sectionId, event.currentTarget);
+                                }}
+                                onPointerMove={sort.move}
+                                onPointerUp={(event) => sort.end(event)}
+                                onPointerCancel={(event) => sort.end(event, true)}
+                              >
+                                <div className={mark.done ? "finish-check is-done" : "finish-check"}>
+                                  {canMove ? (
+                                    <span
+                                      className="finish-check-grip"
+                                      role="img"
+                                      aria-label={`Drag to reorder ${mark.label}`}
+                                      onPointerDown={(event) => {
+                                        event.stopPropagation();
+                                        const row = event.currentTarget.closest("li");
+                                        if (row) sort.start(event, sectionId, row, true);
+                                      }}
+                                    >
+                                      <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+                                        <circle cx="2.5" cy="2.5" r="1.2" />
+                                        <circle cx="7.5" cy="2.5" r="1.2" />
+                                        <circle cx="2.5" cy="8" r="1.2" />
+                                        <circle cx="7.5" cy="8" r="1.2" />
+                                        <circle cx="2.5" cy="13.5" r="1.2" />
+                                        <circle cx="7.5" cy="13.5" r="1.2" />
+                                      </svg>
+                                    </span>
+                                  ) : (
+                                    <span className="finish-check-grip is-locked" aria-hidden="true" />
+                                  )}
+                                  {sectionId ? (
+                                    <label className="finish-check-include" onClick={(event) => event.stopPropagation()}>
+                                      <input
+                                        type="checkbox"
+                                        checked={onCv}
+                                        aria-label={`Include ${mark.label} on CV`}
+                                        onChange={() =>
+                                          patch({
+                                            data: {
+                                              ...snapshot.data,
+                                              hiddenSections: toggleHiddenSection(snapshot.data, sectionId),
+                                            },
+                                          })
+                                        }
+                                      />
+                                      <span aria-hidden="true" />
+                                    </label>
+                                  ) : (
+                                    <span className="finish-check-mark" aria-hidden="true">
+                                      {mark.done ? "✓" : ""}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="finish-check-main"
+                                    onClick={() => {
+                                      if (sort.justDragged.current) return;
+                                      goPanel(mark.id);
+                                    }}
+                                  >
+                                    <span className="finish-check-copy">
+                                      <strong>{mark.label}</strong>
+                                      <em>{onCv ? mark.tally : "Off the page"}</em>
+                                    </span>
+                                  </button>
+                                </div>
+                              </li>
+                            );
+                          });
+                        })()}
+                      </ul>
+
+                      <button type="button" className="finish-get" disabled={downloading} aria-busy={downloading || undefined} onClick={() => requestPdf("download")}>
+                        {downloading ? <IconSpinner /> : <IconDownload />}
+                        {downloading ? "Building PDF…" : account.entitlement.canDownload ? "Download PDF" : "Unlock PDF"}
+                      </button>
+
+                      {pdfError ? <p className="look-bad">{pdfError}</p> : null}
+                    </div>
+
+                    <section className="cvs-more" aria-labelledby="cvs-more-title">
+                      <h2 id="cvs-more-title">More options</h2>
+                      <div className="cvs-more-row">
+                        <div className="cvs-more-copy">
+                          <strong>Copy as plain text</strong>
+                          <span>For job portals and forms that ask you to paste your CV. The design is not included.</span>
+                        </div>
+                        <button type="button" className="cvs-more-btn" onClick={() => void copyText()}>
+                          {copied === "done" ? (
+                            <>
+                              <IconCheck /> Copied
+                            </>
+                          ) : copied === "error" ? (
+                            "Couldn't copy"
+                          ) : (
+                            "Copy text"
+                          )}
+                        </button>
+                      </div>
+                    </section>
+                  </div>
+                )}
+
+                {shown.includes("job") && (
+                  <JobStep
+                    data={snapshot.data}
+                    jobDescription={snapshot.jobDescription}
+                    onJob={(jobDescription) => patch({ jobDescription })}
+                    onAdjust={onAdjust}
+                    adjusting={adjusting}
+                  />
+                )}
+              </div>
+            </PlaceholderLabels.Provider>
           </div>
 
           {stepIndex >= 0 && (
@@ -1069,6 +1063,7 @@ export default function Builder() {
               <SliceBack className="slice-back-leading" disabled={stepIndex <= 0 && panel !== "job"} onClick={goBack} />
               <SliceViewCv
                 showPreview={!mobileNarrow}
+                onAi={mobileNarrow ? () => setAiOpen(true) : undefined}
                 onPreview={() => setPreviewOpen(true)}
                 onDesign={() => {
                   setLookIntent("look");

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -18,6 +20,18 @@ import { useCountries } from "@/lib/countries";
 import { htmlToMarkdown, markdownToHtml } from "@/lib/richtext";
 
 export type Option = { id: string; name: string; hint?: string };
+
+/**
+ * When true (the CV builder), labels are hidden on screen and each field's
+ * placeholder names it instead ("Job title", "Location (optional)"). Labels stay
+ * in the page for screen readers; CSS on the wrapper does the visual hiding.
+ */
+export const PlaceholderLabels = createContext(false);
+
+function usePlaceholder(label: string, placeholder: string | undefined, optional?: boolean) {
+  const on = useContext(PlaceholderLabels);
+  return on ? `${label}${optional ? " (optional)" : ""}` : placeholder;
+}
 
 export const MONTHS: Option[] = [
   { id: "01", name: "Jan" },
@@ -224,6 +238,7 @@ export function Field({
   const id = useId();
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === "password";
+  placeholder = usePlaceholder(label, placeholder, optional);
   const useRich = type === "text" && !isPassword && !plain;
 
   return (
@@ -314,6 +329,7 @@ export function AreaField({
   optional?: boolean;
 }) {
   const id = useId();
+  placeholder = usePlaceholder(label, placeholder, optional);
   return (
     <div className={`fld${error ? " is-bad" : ""}${className ? ` ${className}` : ""}`}>
       <div className="fld-top">
@@ -493,6 +509,8 @@ export function SearchSelect({
 }) {
   const id = useId();
   const listId = `${id}-list`;
+  const named = usePlaceholder(label, placeholder, optional);
+  if (!disabled && named) placeholder = named;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -1125,6 +1143,8 @@ function MonthYearField({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const named = usePlaceholder(label, placeholder);
+  if (!disabled && named) placeholder = named;
   const parsed = parseMonthYear(value);
   const [draftMonth, setDraftMonth] = useState(parsed.month);
   const [draftYear, setDraftYear] = useState(parsed.year || String(now));
